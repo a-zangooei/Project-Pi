@@ -2,5 +2,5 @@
   "name": "عدد پی — آزمایشگاه الگوهای بی‌نهایت",
   "description": "آزمایشگاه علمی تعاملی برای کشف عدد پی، جستجوی الگوهای عددی، احتمال و مفهوم بی‌نهایت به زبان فارسی.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

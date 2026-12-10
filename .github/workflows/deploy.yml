@@ -32,7 +32,7 @@ jobs:
         run: npm ci
 
       - name: Run unit tests
-        run: npx --yes tsx --test src/lib/lab.test.ts
+        run: npm test
 
       - name: TypeScript typecheck
         run: npm run lint
