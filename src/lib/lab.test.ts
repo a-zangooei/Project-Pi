@@ -25,12 +25,15 @@ test('PRNG reproducibility: same seed yields identical sequence across instances
 
 test('PRNG stream isolation & seed sensitivity', () => {
   const rng1 = createPrng('PI2026', 'stream-a');
-  const rng2 = createPrng('PI2026', 'stream-b');
+  const rng2a = createPrng('PI2026', 'stream-b');
+  const rng2b = createPrng('PI2026', 'stream-b');
   const rng3 = createPrng('PI2027', 'stream-a');
   const d1 = rng1.nextDigits(40);
-  const d2 = rng2.nextDigits(40);
+  const d2a = rng2a.nextDigits(40);
+  const d2b = rng2b.nextDigits(40);
   const d3 = rng3.nextDigits(40);
-  assert.notEqual(d1, d2);
+  assert.equal(d2a, d2b);
+  assert.notEqual(d1, d2a);
   assert.notEqual(d1, d3);
   assert.equal(normalizeSeed('   '), 'PI2026');
 });
@@ -159,10 +162,15 @@ test('Seed URL parsing and GitHub Pages subpath serialization', () => {
 
   const shared = buildShareableUrl(
     { seed: 'PI2026', step: 4, patternLength: 4, sequenceLength: 1000, simulations: 100 },
-    'https://username.github.io/pi-pattern-lab/?old=1'
+    'https://a-zangooei.github.io/Project-Pi/?old=1'
   );
   assert.equal(
     shared,
-    'https://username.github.io/pi-pattern-lab/?seed=PI2026&step=4&k=4&n=1000&m=100'
+    'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=4&k=4&n=1000&m=100'
   );
+
+  // Relative query URL used by history.replaceState preserves GitHub Pages subpath
+  const relQuery = buildShareableUrl({ seed: 'PI2026', step: 6 });
+  const resolvedOnSubpath = new URL(relQuery, 'https://a-zangooei.github.io/Project-Pi/').toString();
+  assert.equal(resolvedOnSubpath, 'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=6');
 });
