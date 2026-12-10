@@ -4,18 +4,20 @@ import { buildShareableUrl, parseLabUrlParams, clampStep } from './lib/urlState'
 import { Header } from './components/Header';
 import { SeedDrawer } from './components/SeedDrawer';
 import { StepProgress, StepFooterNav } from './components/StepProgress';
-import { Module1PiIntro } from './components/modules/Module1PiIntro';
-import { Module2PiSearch } from './components/modules/Module2PiSearch';
-import { Module3PatternCreator, LOCAL_OPT_IN_KEY } from './components/modules/Module3PatternCreator';
-import { Module4ProbabilityLab } from './components/modules/Module4ProbabilityLab';
-import { Module5LengthMatters } from './components/modules/Module5LengthMatters';
-import { Module6InfinityConcept } from './components/modules/Module6InfinityConcept';
-import { Module7PatternVsMeaning } from './components/modules/Module7PatternVsMeaning';
-import { Module8FinalChallenge } from './components/modules/Module8FinalChallenge';
+import { Lesson0OpeningQuestion } from './components/lessons/Lesson0OpeningQuestion';
+import { Lesson1RareEventsCoin } from './components/lessons/Lesson1RareEventsCoin';
+import { Lesson2RepeatingDigits } from './components/lessons/Lesson2RepeatingDigits';
+import { Lesson3WhatInfinityChanges } from './components/lessons/Lesson3WhatInfinityChanges';
+import {
+  Lesson4InfiniteRandomDigits,
+  LOCAL_OPT_IN_KEY,
+} from './components/lessons/Lesson4InfiniteRandomDigits';
+import { Lesson5InvestigatePi } from './components/lessons/Lesson5InvestigatePi';
+import { Lesson6PatternVsMeaning } from './components/lessons/Lesson6PatternVsMeaning';
 
 const STORAGE_SEED_KEY = 'pi_lab_seed_v1';
-const STORAGE_STEP_KEY = 'pi_lab_step_v1';
-const STORAGE_COMPLETED_KEY = 'pi_lab_completed_v1';
+const STORAGE_STEP_KEY = 'pi_lab_step_v2';
+const STORAGE_COMPLETED_KEY = 'pi_lab_completed_v2';
 
 interface ProbConfig {
   patternLength: number;
@@ -26,8 +28,9 @@ interface ProbConfig {
 
 function getInitialState() {
   const search = typeof window !== 'undefined' ? window.location.search : '';
-  const hasUrlSeed = new URLSearchParams(search).has('seed');
-  const hasUrlStep = new URLSearchParams(search).has('step');
+  const queryParams = new URLSearchParams(search);
+  const hasUrlSeed = queryParams.has('seed');
+  const hasUrlStep = queryParams.has('step') || queryParams.has('lesson');
   const urlParsed = parseLabUrlParams(search);
 
   let savedSeed = DEFAULT_SEED;
@@ -43,7 +46,7 @@ function getInitialState() {
     if (lsComp) {
       const parsed = JSON.parse(lsComp);
       if (Array.isArray(parsed)) {
-        savedCompleted = parsed.filter((n) => Number.isInteger(n) && n >= 1 && n <= 8);
+        savedCompleted = parsed.filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
       }
     }
   } catch {
@@ -67,7 +70,7 @@ export default function App() {
   const [seed, setSeed] = useState<string>(initial.seed);
   const [currentStep, setCurrentStep] = useState<number>(initial.step);
   const [completedSteps, setCompletedSteps] = useState<number[]>(initial.completedSteps);
-  const [piSearchQuery, setPiSearchQuery] = useState<string>('1379');
+  const [piSearchQuery, setPiSearchQuery] = useState<string>('800102');
   const [resetNonce, setResetNonce] = useState<number>(0);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [probConfig, setProbConfig] = useState<ProbConfig>({
@@ -82,7 +85,6 @@ export default function App() {
   currentStepRef.current = currentStep;
   const skipNextReplaceRef = useRef(false);
 
-  // Persist state locally
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_SEED_KEY, seed);
@@ -93,7 +95,6 @@ export default function App() {
     }
   }, [seed, currentStep, completedSteps]);
 
-  // Normalize initial history entry once on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const initialUrl = buildShareableUrl({
@@ -108,7 +109,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update current URL in place for seed/parameter changes (without pushing extra history entries)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (skipNextReplaceRef.current) {
@@ -126,7 +126,6 @@ export default function App() {
     window.history.replaceState({ step: currentStepRef.current }, '', nextUrl);
   }, [seed, probConfig]);
 
-  // Support browser back/forward navigation across steps
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -205,7 +204,7 @@ export default function App() {
       runNumber: 1,
     };
     setSeed(DEFAULT_SEED);
-    setPiSearchQuery('1379');
+    setPiSearchQuery('800102');
     setProbConfig(nextConfig);
     setCompletedSteps([]);
     setResetNonce((n) => n + 1);
@@ -233,7 +232,7 @@ export default function App() {
   const handleTestPatternInPi = useCallback(
     (pattern: string) => {
       setPiSearchQuery(pattern);
-      handleSelectStep(2);
+      handleSelectStep(6); // Lesson 5: Now investigate Pi
     },
     [handleSelectStep]
   );
@@ -259,67 +258,61 @@ export default function App() {
         copiedShare={copiedShare}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-6 sm:py-5 space-y-3.5 sm:space-y-5">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 sm:px-6 sm:py-8 space-y-6">
         <StepProgress
           currentStep={currentStep}
           completedSteps={completedSteps}
           onSelectStep={handleSelectStep}
         />
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0E1629]/80 p-4 sm:p-7 space-y-6">
+        <div className="space-y-8">
           {currentStep === 1 && (
-            <Module1PiIntro onCompleteStep={() => markStepCompleted(1)} />
+            <Lesson0OpeningQuestion
+              onCompleteStep={() => markStepCompleted(1)}
+              onStartJourney={() => handleSelectStep(2)}
+            />
           )}
           {currentStep === 2 && (
-            <Module2PiSearch
-              query={piSearchQuery}
-              resetNonce={resetNonce}
-              onChangeQuery={setPiSearchQuery}
-              onGoToPatternBuilder={() => handleSelectStep(3)}
+            <Lesson1RareEventsCoin
+              seed={seed}
               onCompleteStep={() => markStepCompleted(2)}
             />
           )}
           {currentStep === 3 && (
-            <Module3PatternCreator
-              seed={seed}
-              resetNonce={resetNonce}
-              onTestInPiSearch={handleTestPatternInPi}
-              onCompleteStep={() => markStepCompleted(3)}
-            />
-          )}
-          {currentStep === 4 && (
-            <Module4ProbabilityLab
+            <Lesson2RepeatingDigits
               seed={seed}
               patternLength={probConfig.patternLength}
               sequenceLength={probConfig.sequenceLength}
               simulations={probConfig.simulations}
               runNumber={probConfig.runNumber}
               onChangeConfig={setProbConfig}
-              onCompleteStep={() => markStepCompleted(4)}
+              onCompleteStep={() => markStepCompleted(3)}
             />
           )}
+          {currentStep === 4 && (
+            <Lesson3WhatInfinityChanges onCompleteStep={() => markStepCompleted(4)} />
+          )}
           {currentStep === 5 && (
-            <Module5LengthMatters
+            <Lesson4InfiniteRandomDigits
               seed={seed}
+              resetNonce={resetNonce}
+              onTestInPiSearch={handleTestPatternInPi}
               onCompleteStep={() => markStepCompleted(5)}
             />
           )}
           {currentStep === 6 && (
-            <Module6InfinityConcept
+            <Lesson5InvestigatePi
               seed={seed}
+              query={piSearchQuery}
+              resetNonce={resetNonce}
+              onChangeQuery={setPiSearchQuery}
               onCompleteStep={() => markStepCompleted(6)}
             />
           )}
           {currentStep === 7 && (
-            <Module7PatternVsMeaning
+            <Lesson6PatternVsMeaning
               seed={seed}
               onCompleteStep={() => markStepCompleted(7)}
-            />
-          )}
-          {currentStep === 8 && (
-            <Module8FinalChallenge
-              seed={seed}
-              onCompleteStep={() => markStepCompleted(8)}
             />
           )}
 
@@ -331,12 +324,12 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 bg-[#0B1120] py-5 px-4 sm:px-6">
-        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-300">
+        <div className="mx-auto max-w-4xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-300">
           <p>
-            آزمایشگاه آموزشی عدد پی، الگوها، احتمال و بی‌نهایت — تمام محاسبات به‌صورت کاملاً محلی در مرورگر شما اجرا می‌شوند.
+            تمامی محاسبات، شبیه‌سازی‌ها و جستجوها به‌صورت محلی در مرورگر شما انجام می‌شود.
           </p>
-          <span className="shrink-0 text-slate-300">
-            بدون سرور · بدون ارسال داده شخصی
+          <span className="shrink-0 text-slate-400">
+            بدون سرور · بدون ثبت اطلاعات شخصی
           </span>
         </div>
       </footer>

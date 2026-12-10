@@ -7,7 +7,7 @@
 
 import { DEFAULT_SEED, normalizeSeed } from './prng';
 
-export const TOTAL_STEPS = 8;
+export const TOTAL_STEPS = 7;
 export const MIN_PATTERN_LENGTH = 1;
 export const MAX_PATTERN_LENGTH = 6;
 
@@ -42,7 +42,14 @@ export function parseLabUrlParams(search: string): LabUrlState {
   const seed = rawSeed ? normalizeSeed(rawSeed) : DEFAULT_SEED;
 
   const rawStep = params.get('step');
-  const step = rawStep ? clampStep(Number(rawStep)) : 1;
+  const rawLesson = params.get('lesson');
+  let step = 1;
+  if (rawStep !== null && rawStep.trim() !== '') {
+    step = clampStep(Number(rawStep));
+  } else if (rawLesson !== null && rawLesson.trim() !== '') {
+    const lessonIdx = Number(rawLesson);
+    step = Number.isFinite(lessonIdx) ? clampStep(Math.floor(lessonIdx) + 1) : 1;
+  }
 
   const state: LabUrlState = { seed, step };
 

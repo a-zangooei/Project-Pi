@@ -26,6 +26,12 @@ import {
   mapCellToDigitIndex,
 } from './piChallenge';
 import { buildShareableUrl, parseLabUrlParams } from './urlState';
+import {
+  buildIndependentTrialsCurve,
+  exactBinaryStreakProbability,
+  runCoinTossExperiment,
+  singleCoinStreakProbability,
+} from './coinToss';
 
 test('PRNG reproducibility: same seed yields identical sequence across instances', () => {
   const rngA = createPrng('PI2026', 'demo');
@@ -198,9 +204,12 @@ test('Seed URL parsing, clamping (k max 6, run), and GitHub Pages subpath serial
 
   const clamped = parseLabUrlParams('?seed=%20TEST%20&step=99&k=8&run=0');
   assert.equal(clamped.seed, 'TEST');
-  assert.equal(clamped.step, 8);
+  assert.equal(clamped.step, 7);
   assert.equal(clamped.patternLength, 6);
   assert.equal(clamped.runNumber, 1);
+
+  const byLesson = parseLabUrlParams('?lesson=4');
+  assert.equal(byLesson.step, 5);
 
   const shared = buildShareableUrl(
     { seed: 'PI2026', step: 4, patternLength: 8, sequenceLength: 1000, simulations: 100, runNumber: 2 },
@@ -285,4 +294,32 @@ test('Phase 4: 100k Pi digit map coordinate conversions round-trip accurately', 
   assert.equal(mapCellToDigitIndex(179, 70, 400, 100000), 28179);
   assert.equal(mapCellToDigitIndex(-1, 0, 400, 100000), null);
   assert.equal(mapCellToDigitIndex(0, 250, 400, 100000), null);
+});
+
+test('Coin toss streak probability & deterministic simulation accuracy', () => {
+  // Exact 5 heads in 5 flips is 1/32
+  assert.equal(singleCoinStreakProbability(5), 1 / 32);
+  const p5of5 = exactBinaryStreakProbability(5, 5);
+  assert.ok(Math.abs(p5of5 - 1 / 32) < 1e-12);
+
+  // Exact 2 heads in 3 flips: HHH, HHT, THH => 3/8 = 0.375
+  const p2of3 = exactBinaryStreakProbability(2, 3);
+  assert.ok(Math.abs(p2of3 - 0.375) < 1e-12, `Expected 0.375, got ${p2of3}`);
+
+  // Longer sequence increases probability significantly
+  const p5of100 = exactBinaryStreakProbability(5, 100);
+  assert.ok(p5of100 > 0.78 && p5of100 < 0.85, `Expected ~0.81, got ${p5of100}`);
+
+  const run1a = runCoinTossExperiment({ seed: 'PI2026', streakLength: 5, tossCount: 60, numTrials: 40, runNumber: 1 });
+  const run1b = runCoinTossExperiment({ seed: 'PI2026', streakLength: 5, tossCount: 60, numTrials: 40, runNumber: 1 });
+  const run2 = runCoinTossExperiment({ seed: 'PI2026', streakLength: 5, tossCount: 60, numTrials: 40, runNumber: 2 });
+
+  assert.equal(run1a.primarySequence, run1b.primarySequence);
+  assert.equal(run1a.successCount, run1b.successCount);
+  assert.notEqual(run1a.primarySequence, run2.primarySequence);
+
+  const curve = buildIndependentTrialsCurve(1 / 32, 200, 20);
+  assert.equal(curve[0].trials, 1);
+  assert.ok(Math.abs(curve[0].probability - 1 / 32) < 1e-12);
+  assert.ok(curve[curve.length - 1].probability > 0.99);
 });

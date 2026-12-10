@@ -64,7 +64,7 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
       className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
-      aria-label="تنظیمات کد آزمایش"
+      aria-label="تنظیمات تکرار آزمایش"
     >
       <div
         className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
@@ -77,12 +77,12 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
           <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-base font-bold text-slate-100">
               <SlidersHorizontal className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              <span>کد آزمایش تکرارپذیر</span>
+              <span>تنظیمات و کد تکرار</span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="بستن پنجره کد آزمایش"
+              aria-label="بستن پنجره تنظیمات"
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -90,7 +90,8 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
           </div>
 
           <p className="text-sm text-slate-200 leading-relaxed">
-            دو کاربر با یک <strong className="text-sky-300">کد آزمایش</strong> یکسان، دقیقاً آزمایش‌های تصادفی مشابهی می‌بینند. این کد فقط برای شبیه‌سازی‌هاست و ارقام واقعی عدد پی را تغییر نمی‌دهد.
+            اگر بخواهید همان نتیجه شبیه‌سازی‌های تصادفی را برای دوستی بفرستید، هر دو کافی است از یک{' '}
+            <strong className="text-sky-300">کد آزمایش</strong> استفاده کنید. این کد روی رقم‌های واقعی عدد پی تغییری نمی‌گذارد.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -118,7 +119,7 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="rounded-lg bg-sky-500 px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                 >
                   اعمال
                 </button>
@@ -129,16 +130,16 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
               <button
                 type="button"
                 onClick={onGenerateSeed}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#111A2E] px-3 py-2.5 text-xs font-medium text-slate-100 hover:border-sky-400/60 transition-colors min-h-[44px]"
               >
-                <Dices className="h-4 w-4" aria-hidden="true" />
-                <span>کد تصادفی جدید</span>
+                <Dices className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                <span>کد تازه بساز</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-[#111A2E] px-3 py-2.5 text-xs font-medium text-slate-100 hover:border-slate-500 transition-colors min-h-[44px]"
               >
                 {copiedCode ? (
                   <>
@@ -148,7 +149,7 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
                 ) : (
                   <>
                     <Copy className="h-4 w-4" aria-hidden="true" />
-                    <span>کپی کد آزمایش</span>
+                    <span>کپی کد</span>
                   </>
                 )}
               </button>
@@ -163,12 +164,12 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
                 {copiedShare ? (
                   <>
                     <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                    <span>نشانی آزمایش کپی شد</span>
+                    <span>نشانی این بخش کپی شد</span>
                   </>
                 ) : (
                   <>
                     <Share2 className="h-4 w-4" aria-hidden="true" />
-                    <span>کپی پیوند اشتراک‌گذاری</span>
+                    <span>کپی پیوند این وضعیت</span>
                   </>
                 )}
               </button>
@@ -182,12 +183,11 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors min-h-[44px]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                <span>بازنشانی کل آزمایشگاه</span>
+                <span>بازگشت همه چیز به حالت اول</span>
               </button>
             </div>
           </form>
 
-          {/* Technical Details Accordion */}
           <div className="rounded-xl border border-slate-800 bg-[#0B1120] overflow-hidden">
             <button
               type="button"
@@ -204,10 +204,10 @@ export const SeedDrawer: React.FC<SeedDrawerProps> = ({
             {techOpen && (
               <div className="border-t border-slate-800 px-4 py-3 text-xs text-slate-300 leading-relaxed space-y-2">
                 <p>
-                  تولید دنباله‌های تصادفی این آزمایشگاه با الگوریتم قطعی <span dir="ltr" className="font-mono text-sky-300">Mulberry32</span> (و تابع درهم‌سازی <span dir="ltr" className="font-mono text-sky-300">cyrb128</span>) کاملاً در مرورگر شما انجام می‌شود.
+                  تولید عددهای تصادفی با الگوریتم قطعی <span dir="ltr" className="font-mono text-sky-300">Mulberry32</span> و درهم‌ساز <span dir="ltr" className="font-mono text-sky-300">cyrb128</span> به‌طور کامل در مرورگر شما انجام می‌شود.
                 </p>
                 <p>
-                  هر بخش از جریان عددسازی مستقل استفاده می‌کند تا نتیجه آزمایش‌های یکسان با یک کد آزمایش همیشه قابل تکرار باشد.
+                  هر بخش جریان مستقل خود را دارد تا تغییر دادن یک آزمایش، ترتیب آزمایش‌های دیگر را به هم نریزد.
                 </p>
               </div>
             )}

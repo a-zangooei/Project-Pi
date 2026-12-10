@@ -15,12 +15,12 @@ export const LearnMore: React.FC<LearnMoreProps> = ({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl border border-slate-700/80 bg-[#111A2E]/90 overflow-hidden">
+    <div className="rounded-xl border border-slate-800 bg-[#0E1629] overflow-hidden">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-right text-sm font-medium text-slate-200 hover:bg-slate-800/60 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-right text-sm font-medium text-slate-200 hover:bg-slate-800/50 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         <span className="inline-flex items-center gap-2 text-sky-300">
           <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />

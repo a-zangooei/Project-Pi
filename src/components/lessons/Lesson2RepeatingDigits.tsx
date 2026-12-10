@@ -10,7 +10,7 @@ import { DigitHighlighter } from '../DigitHighlighter';
 import { OverlapPuzzleCard } from '../OverlapPuzzleCard';
 import { LearnMore } from '../LearnMore';
 
-interface Module4ProbabilityLabProps {
+interface Lesson2RepeatingDigitsProps {
   seed: string;
   patternLength: number;
   sequenceLength: number;
@@ -25,7 +25,13 @@ interface Module4ProbabilityLabProps {
   onCompleteStep: () => void;
 }
 
-export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
+const DIGIT_PRESETS = [
+  { label: '123', hint: 'ساده ۳ رقمی' },
+  { label: '777', hint: 'سه‌رقمی تکراری' },
+  { label: '2026', hint: 'الگوی ۴ رقمی' },
+];
+
+export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
   seed,
   patternLength,
   sequenceLength,
@@ -38,7 +44,7 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
   const [selectedSampleIdx, setSelectedSampleIdx] = useState<number>(0);
 
   const seededDefaultPattern = useMemo(() => {
-    const rng = createPrng(seed, `module4-target:k=${patternLength}`);
+    const rng = createPrng(seed, `lesson2-target:k=${patternLength}`);
     return rng.nextDigits(patternLength);
   }, [seed, patternLength]);
 
@@ -67,10 +73,8 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
 
   const selectedSample =
     simulation.samples[Math.min(selectedSampleIdx, Math.max(0, simulation.samples.length - 1))];
-
   const summary = simulation.probabilitySummary;
 
-  // Mobile-friendly SVG Chart geometry (380px viewBox -> >= 12px rendered text at 390px)
   const chartW = 380;
   const chartH = 215;
   const padL = 52;
@@ -87,37 +91,70 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
   const yForProb = (p: number) => padT + (1 - Math.max(0, Math.min(1, p))) * plotH;
 
   const pathD = curve
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xForLen(pt.sequenceLength).toFixed(1)} ${yForProb(pt.exactProbability).toFixed(1)}`)
+    .map(
+      (pt, i) =>
+        `${i === 0 ? 'M' : 'L'} ${xForLen(pt.sequenceLength).toFixed(1)} ${yForProb(pt.exactProbability).toFixed(1)}`
+    )
     .join(' ');
 
   const currentX = xForLen(sequenceLength);
   const currentTheoryY = yForProb(summary.exactSequenceProbability);
   const currentObservedY = yForProb(simulation.observedFrequency);
 
-  return (
-    <div className="space-y-5">
-      {/* 1. Short question */}
-      <div className="space-y-1.5">
-        <div className="text-xs font-medium text-sky-300">
-          بخش ۴ از ۸ · آزمایشگاه احتمال · کد آزمایش: <span dir="ltr" className="font-mono">{seed}</span>
-        </div>
-        <h1 className="text-xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          چرا با بیشتر شدن ارقام، شانس دیدن الگو بالا می‌رود؟
-        </h1>
-        <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-          طول الگو و طول دنباله را تغییر دهید و دکمه «اجرای آزمایش» را بزنید.
-        </p>
-      </div>
+  const applyPreset = (pat: string) => {
+    setCustomPattern(pat);
+    onCompleteStep();
+    onChangeConfig({
+      patternLength: pat.length,
+      sequenceLength,
+      simulations,
+      runNumber,
+    });
+  };
 
-      {/* 2. Main interaction */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-4">
+  return (
+    <article className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
+          وقتی به‌جای سکه، دنباله ارقام را تکرار می‌کنیم چه عوض می‌شود؟
+        </h1>
+        <p className="text-base text-slate-200 leading-relaxed">
+          حالا جای «شیر و خط»، هر بار یکی از ده رقم ۰ تا ۹ را به‌تصادف انتخاب می‌کنیم. یک الگوی عددی بردارید و ببینید با تغییر طول رشته و تکرار آزمایش‌ها، چقدر اختلاف بین دو اجرای مستقل می‌افتد.
+        </p>
+      </header>
+
+      {/* Main controls & live chart */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-4">
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-slate-300">الگوهای آماده:</span>
+            <div className="flex flex-wrap gap-2">
+              {DIGIT_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => applyPreset(preset.label)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs transition-colors min-h-[38px] ${
+                    activePattern === preset.label
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
+                  }`}
+                >
+                  <span dir="ltr" className="font-mono font-semibold text-sky-300 ml-1">
+                    {preset.label}
+                  </span>
+                  <span className="text-slate-300">({preset.hint})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <label htmlFor="prob-k-slider" className="font-medium text-slate-100">
                 طول الگو
               </label>
-              <span className="text-sky-300 font-semibold">
+              <span className="text-sky-300 font-semibold tabular-nums">
                 {formatFaNumber(patternLength)} رقم
               </span>
             </div>
@@ -164,9 +201,9 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <label htmlFor="prob-n-slider" className="font-medium text-slate-100">
-                طول هر دنباله (N)
+                طول هر دنباله
               </label>
-              <span className="text-indigo-300 font-semibold">
+              <span className="text-indigo-300 font-semibold tabular-nums">
                 {formatFaNumber(sequenceLength)} رقم
               </span>
             </div>
@@ -194,9 +231,9 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs sm:text-sm">
               <label htmlFor="prob-m-slider" className="font-medium text-slate-100">
-                تعداد تکرار آزمایش (M)
+                تعداد تکرار مستقل
               </label>
-              <span className="text-emerald-300 font-semibold">
+              <span className="text-emerald-300 font-semibold tabular-nums">
                 {formatFaNumber(simulations)} آزمایش
               </span>
             </div>
@@ -222,9 +259,9 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
           </div>
 
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between text-xs text-slate-200">
+            <div className="flex items-center justify-between text-xs text-slate-300">
               <span>نوبت آزمایش:</span>
-              <span className="font-semibold text-sky-300">
+              <span className="font-semibold text-sky-300 tabular-nums">
                 اجرای شماره {formatFaNumber(runNumber)}
               </span>
             </div>
@@ -240,37 +277,37 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
                   runNumber: runNumber + 1,
                 });
               }}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 transition-colors min-h-[44px]"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[44px]"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              <span>اجرای آزمایش</span>
+              <span>اجرای آزمایش تازه</span>
             </button>
           </div>
         </div>
 
-        {/* Readouts + Smooth SVG Chart */}
+        {/* Metrics & Smooth SVG Chart */}
         <div className="lg:col-span-7 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 space-y-1">
+            <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-1">
               <div className="text-xs text-slate-300">شانس در یک جایگاه</div>
-              <div className="text-lg font-bold text-slate-50">
+              <div className="text-lg font-bold text-slate-50 tabular-nums">
                 {formatScientificProbability(summary.singlePositionProbability)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-sky-500/35 bg-[#111A2E] p-4 space-y-1">
-              <div className="text-xs text-sky-300">احتمال در کل دنباله</div>
-              <div className="text-lg font-bold text-sky-300">
+            <div className="rounded-xl border border-sky-500/30 bg-[#10182B] p-4 space-y-1">
+              <div className="text-xs text-sky-300">احتمال نظری در این طول</div>
+              <div className="text-lg font-bold text-sky-300 tabular-nums">
                 {formatPercentFa(summary.exactSequenceProbability, 2)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/35 bg-[#111A2E] p-4 space-y-1">
-              <div className="text-xs text-emerald-300">نتیجه شبیه‌سازی</div>
-              <div className="text-lg font-bold text-emerald-300">
+            <div className="rounded-xl border border-emerald-500/30 bg-[#10182B] p-4 space-y-1">
+              <div className="text-xs text-emerald-300">نتیجه مشاهده‌شده</div>
+              <div className="text-lg font-bold text-emerald-300 tabular-nums">
                 {formatPercentFa(simulation.observedFrequency, 1)}
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-xs text-slate-300 tabular-nums">
                 {formatFaNumber(simulation.successCount)} از {formatFaNumber(simulation.numSimulations)} موفق
               </div>
             </div>
@@ -278,7 +315,7 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
 
           <div className="rounded-xl border border-slate-800 bg-[#0E1629] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-              <span className="font-medium">منحنی احتمال ریاضی در برابر نتیجه آزمایش</span>
+              <span className="font-medium">مقایسه احتمال ریاضی با نتیجه آزمایش فعلی</span>
               <div className="flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5 text-sky-300">
                   <span className="h-2 w-4 rounded-sm bg-sky-400 inline-block" />
@@ -286,7 +323,7 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-emerald-300">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 inline-block" />
-                  نتیجه فعلی
+                  مشاهده فعلی
                 </span>
               </div>
             </div>
@@ -335,7 +372,6 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
                 })}
 
                 <path d={pathD} fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinejoin="round" />
-
                 <line
                   x1={currentX}
                   y1={padT}
@@ -345,25 +381,24 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
                   strokeDasharray="3 3"
                   strokeWidth="1.5"
                 />
-
                 <circle cx={currentX} cy={currentTheoryY} r="5.5" fill="#38BDF8" stroke="#0B1120" strokeWidth="2" />
                 <circle cx={currentX} cy={currentObservedY} r="5.5" fill="#10B981" stroke="#0B1120" strokeWidth="2" />
               </svg>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Inspect Generated Seeded Sequences */}
-      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-4">
+      {/* Inspect actual generated sequences */}
+      <section className="rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Dice5 className="h-4 w-4 text-indigo-400 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-slate-100">
-              بررسی دنباله‌های نمونه (اجرای شماره {formatFaNumber(runNumber)})
+            <Dice5 className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
+            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
+              نمونه‌رشته‌های تولیدشده در نوبت {formatFaNumber(runNumber)}
             </h2>
           </div>
-          <span className="text-xs text-slate-300">
+          <span className="text-xs text-slate-300 tabular-nums">
             {formatFaNumber(summary.possibleStartPositions)} جایگاه شروع ممکن
           </span>
         </div>
@@ -379,13 +414,13 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
               }}
               className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
                 selectedSampleIdx === idx
-                  ? 'border-sky-400 bg-sky-500/20 text-slate-50'
+                  ? 'border-sky-400 bg-sky-500/20 text-slate-50 font-semibold'
                   : 'border-slate-800 bg-[#0B1120] text-slate-200 hover:border-slate-600'
               }`}
             >
               آزمایش {formatFaNumber(sample.trialIndex)}{' '}
-              <span className={sample.found ? 'text-emerald-300' : 'text-slate-300'}>
-                ({sample.found ? `${formatFaNumber(sample.matchIndices.length)} رخداد` : 'یافت نشد'})
+              <span className={sample.found ? 'text-emerald-300' : 'text-slate-400'}>
+                ({sample.found ? `${formatFaNumber(sample.matchIndices.length)} بار` : 'نیامد'})
               </span>
             </button>
           ))}
@@ -395,14 +430,14 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
               <span>
-                آزمایش شماره {formatFaNumber(selectedSample.trialIndex)}:{' '}
+                آزمایش {formatFaNumber(selectedSample.trialIndex)}:{' '}
                 <strong className={selectedSample.found ? 'text-emerald-300' : 'text-slate-200'}>
                   {selectedSample.found
-                    ? `الگوی ${activePattern} در ${formatFaNumber(selectedSample.matchIndices.length)} جایگاه پیدا شد`
-                    : `الگوی ${activePattern} در این دنباله ظاهر نشد`}
+                    ? `الگوی ${activePattern} در ${formatFaNumber(selectedSample.matchIndices.length)} جا پیدا شد`
+                    : `الگوی ${activePattern} در این دنباله دیده نشد`}
                 </strong>
               </span>
-              <span>طول: {formatFaNumber(selectedSample.digits.length)} رقم</span>
+              <span className="tabular-nums">طول: {formatFaNumber(selectedSample.digits.length)} رقم</span>
             </div>
             <DigitHighlighter
               digits={selectedSample.digits}
@@ -412,7 +447,7 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
             />
           </div>
         )}
-      </div>
+      </section>
 
       {/* 111 vs 123 Overlap Puzzle */}
       <OverlapPuzzleCard
@@ -429,24 +464,10 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
         }}
       />
 
-      {/* 3. One takeaway sentence */}
-      <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-sm text-slate-100 leading-relaxed">
-        <strong className="text-sky-300">نکته کلیدی: </strong>
-        حتی وقتی شانس یک جایگاه بسیار کوچک است، افزایش طول دنباله فرصت‌های شروع بیشتری می‌سازد و احتمال دیدن الگو را به‌سرعت بالا می‌برد.
+      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3.5 text-sm text-slate-100 leading-relaxed">
+        <strong className="text-sky-300">برداشت این بخش: </strong>
+        اجراهای مستقل همیشه نتیجه‌ای نزدیک به احتمال نظری دارند، اما هر تکرار جداگانه می‌تواند متفاوت بیفتد و هم‌پوشانی ارقام هم شانس رخداد را تغییر می‌دهد.
       </div>
-
-      {/* 4. Learn more */}
-      <LearnMore title="بیشتر بدانید: تفاوت محاسبه دقیق و تقریب مستقل">
-        <p>
-          مثل انداختن تاس است: در یک پرتاب شانس آمدن ۶ کم است، اما با ۱۰۰ پرتاب فرصت‌های زیادی دارید.
-        </p>
-        <p className="text-xs sm:text-sm text-slate-200">
-          در دنباله‌ای با طول {formatFaNumber(sequenceLength)} و الگوی{' '}
-          <span dir="ltr" className="font-mono text-amber-300">{activePattern}</span>، احتمال دقیق (با در نظر گرفتن هم‌پوشانی‌ها) برابر با{' '}
-          <strong className="text-sky-300">{formatPercentFa(summary.exactSequenceProbability, 2)}</strong> و تقریب مستقل برابر با{' '}
-          <strong className="text-slate-100">{formatPercentFa(summary.approxSequenceProbability, 2)}</strong> است.
-        </p>
-      </LearnMore>
-    </div>
+    </article>
   );
 };

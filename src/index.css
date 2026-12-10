@@ -11,12 +11,13 @@
     background-color: #0B1120;
     color: #F1F5F9;
     overflow-x: hidden;
+    line-height: 1.7;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -28,6 +29,10 @@
 .ltr-inline {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+.text-balance {
+  text-wrap: balance;
 }
 
 @media (prefers-reduced-motion: reduce) {
