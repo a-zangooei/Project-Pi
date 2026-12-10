@@ -1,10 +1,14 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { createPrng } from '../../lib/prng';
 import { findAllMatchIndices } from '../../lib/piSearch';
-import { buildLengthProbabilityCurve } from '../../lib/probability';
+import {
+  buildLengthProbabilityCurve,
+  buildSmoothLogProbabilityCurve,
+} from '../../lib/probability';
 import { formatFaNumber, formatPercentFa } from '../../lib/persianFormat';
 import { DigitHighlighter } from '../DigitHighlighter';
+import { LearnMore } from '../LearnMore';
 
 interface Module5LengthMattersProps {
   seed: string;
@@ -21,10 +25,6 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
   const [patternLen, setPatternLen] = useState<3 | 4>(3);
   const [customPattern, setCustomPattern] = useState<string>('');
 
-  useEffect(() => {
-    onCompleteStep();
-  }, [onCompleteStep]);
-
   const seededPattern = useMemo(() => {
     const rng = createPrng(seed, `module5-pattern:k=${patternLen}`);
     return rng.nextDigits(patternLen);
@@ -36,7 +36,6 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
     return seededPattern;
   }, [customPattern, seededPattern]);
 
-  // Same deterministic 10,000-digit master sequence for fair prefix comparison
   const masterSequence = useMemo(() => {
     const rng = createPrng(seed, 'module5-master-10000');
     return rng.nextDigits(10000);
@@ -54,54 +53,62 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
     });
   }, [masterSequence, activePattern]);
 
-  const curve = useMemo(
+  const tierCurve = useMemo(
     () => buildLengthProbabilityCurve(activePattern, LENGTH_TIERS),
     [activePattern]
   );
 
-  const selectedTier = tierResults[tierIndex];
-  const selectedCurvePt = curve[tierIndex];
+  const smoothCurve = useMemo(
+    () => buildSmoothLogProbabilityCurve(activePattern, 10, 10000, 48, LENGTH_TIERS),
+    [activePattern]
+  );
 
-  // Chart geometry
-  const chartW = 540;
-  const chartH = 200;
-  const padL = 46;
-  const padR = 24;
+  const selectedTier = tierResults[tierIndex];
+  const selectedCurvePt = tierCurve[tierIndex];
+
+  // Mobile-readable SVG chart geometry
+  const chartW = 380;
+  const chartH = 215;
+  const padL = 52;
+  const padR = 22;
   const padT = 18;
-  const padB = 34;
+  const padB = 38;
   const plotW = chartW - padL - padR;
   const plotH = chartH - padT - padB;
 
-  const xForTierIdx = (idx: number) => padL + (idx / (LENGTH_TIERS.length - 1)) * plotW;
+  const logMin = Math.log10(10);
+  const logMax = Math.log10(10000);
+  const xForLen = (len: number) =>
+    padL + ((Math.log10(Math.max(10, Math.min(10000, len))) - logMin) / (logMax - logMin)) * plotW;
   const yForProb = (p: number) => padT + (1 - Math.max(0, Math.min(1, p))) * plotH;
 
-  const pathD = curve
-    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${xForTierIdx(idx).toFixed(1)} ${yForProb(pt.exactProbability).toFixed(1)}`)
+  const pathD = smoothCurve
+    .map(
+      (pt, idx) =>
+        `${idx === 0 ? 'M' : 'L'} ${xForLen(pt.sequenceLength).toFixed(1)} ${yForProb(pt.exactProbability).toFixed(1)}`
+    )
     .join(' ');
 
   return (
-    <div className="space-y-7">
-      <div className="space-y-3">
-        <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
-          <span className="text-sky-400 font-medium">بخش پنجم</span>
-          <span aria-hidden="true">·</span>
-          <span>مقایسه مقیاس‌های ۱۰ تا ۱۰٬۰۰۰ رقم</span>
-          <span aria-hidden="true">·</span>
-          <span>بذر: <span dir="ltr" className="font-mono text-sky-300">{seed}</span></span>
+    <div className="space-y-5">
+      {/* 1. Short question */}
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-sky-300">
+          بخش ۵ از ۸ · مقیاس ۱۰ تا ۱۰٬۰۰۰ رقم · کد آزمایش: <span dir="ltr" className="font-mono">{seed}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          چرا طول دنباله این‌قدر تفاوت ایجاد می‌کند؟
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
+          اگر دنباله را ۱۰ برابر طولانی‌تر کنیم، چه اتفاقی می‌افتد؟
         </h1>
-        <p className="text-slate-300 text-base leading-relaxed max-w-3xl">
-          یک الگوی ثابت را در پیشوندهای <strong className="text-slate-100">۱۰، ۱۰۰، ۱٬۰۰۰ و ۱۰٬۰۰۰ رقمی</strong> از همان دنباله بذرمحور بررسی کنید. هر چه متن طولانی‌تر می‌شود، همان الگو فرصت‌های بیشتری برای ظاهر شدن پیدا می‌کند — اما افزایش احتمال هرگز معادل «تضمین قطعی» در یک نمونه متناهی نیست.
+        <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
+          روی طول‌های مختلف کلیک کنید یا دکمه گسترش دنباله را بزنید تا رشد احتمال و رخدادها را ببینید.
         </p>
       </div>
 
-      {/* Controls */}
-      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      {/* 2. Main interaction */}
+      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-1.5">
-            <span className="block text-xs text-slate-400">طول الگوی نمونه:</span>
+            <span className="block text-xs text-slate-200">الگوی نمونه:</span>
             <div className="flex gap-2">
               {([3, 4] as const).map((k) => (
                 <button
@@ -110,21 +117,26 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
                   onClick={() => {
                     setCustomPattern('');
                     setPatternLen(k);
+                    onCompleteStep();
                   }}
-                  className={`rounded-lg border px-3 py-2 text-xs font-medium min-h-[40px] ${
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium min-h-[42px] ${
                     patternLen === k && !customPattern
-                      ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                      : 'border-slate-700 bg-[#0B1120] text-slate-300'
+                      ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                      : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
                   }`}
                 >
-                  {k} رقمی ({createPrng(seed, `module5-pattern:k=${k}`).nextDigits(k)})
+                  {formatFaNumber(k)} رقمی (
+                  <span dir="ltr" className="font-mono text-sky-300">
+                    {createPrng(seed, `module5-pattern:k=${k}`).nextDigits(k)}
+                  </span>
+                  )
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="m5-pattern-input" className="block text-xs text-slate-400">
+            <label htmlFor="m5-pattern-input" className="block text-xs text-slate-200">
               یا الگوی ۲ تا ۵ رقمی دلخواه:
             </label>
             <input
@@ -133,16 +145,22 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
               dir="ltr"
               maxLength={5}
               value={customPattern || seededPattern}
-              onChange={(e) => setCustomPattern(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-32 rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm font-mono text-amber-300 min-h-[40px]"
+              onChange={(e) => {
+                setCustomPattern(e.target.value.replace(/[^0-9]/g, ''));
+                onCompleteStep();
+              }}
+              className="w-32 rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm font-mono text-amber-300 min-h-[42px]"
             />
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setTierIndex((prev) => (prev + 1) % LENGTH_TIERS.length)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors min-h-[42px]"
+          onClick={() => {
+            setTierIndex((prev) => (prev + 1) % LENGTH_TIERS.length);
+            onCompleteStep();
+          }}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-indigo-500 transition-colors min-h-[44px]"
         >
           <span>گسترش تدریجی دنباله (۱۰ ← ۱۰٬۰۰۰)</span>
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -150,72 +168,78 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
       </div>
 
       {/* 4-tier comparison cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {tierResults.map((item, idx) => {
-          const prob = curve[idx].exactProbability;
+          const prob = tierCurve[idx].exactProbability;
           const active = idx === tierIndex;
+          const isOver999 = prob > 0.999;
           return (
             <button
               key={item.length}
               type="button"
-              onClick={() => setTierIndex(idx)}
-              className={`text-right rounded-xl border p-4 space-y-2 transition-colors ${
+              onClick={() => {
+                setTierIndex(idx);
+                onCompleteStep();
+              }}
+              className={`text-right rounded-xl border p-3.5 sm:p-4 space-y-2 transition-colors min-h-[96px] ${
                 active
-                  ? 'border-sky-400 bg-sky-500/10'
-                  : 'border-slate-800 bg-[#111A2E] hover:border-slate-700'
+                  ? 'border-sky-400 bg-sky-500/15'
+                  : 'border-slate-800 bg-[#111A2E] hover:border-slate-600'
               }`}
             >
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-100 tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                <span className="font-semibold text-slate-100">
                   {formatFaNumber(item.length)} رقم
                 </span>
-                <span className="font-mono text-sky-300 tabular-nums" dir="ltr">
-                  {formatPercentFa(prob, 1)}
+                <span className="text-sky-300 font-medium">
+                  {isOver999 ? 'بیش از ۹۹٫۹٪' : formatPercentFa(prob, 1)}
                 </span>
               </div>
-              <div className="text-lg font-bold tabular-nums text-slate-100">
+              <div className="text-base sm:text-lg font-bold text-slate-100">
                 {item.matches.length > 0 ? (
-                  <span className="text-emerald-300">{formatFaNumber(item.matches.length)} رخداد یافت شد</span>
+                  <span className="text-emerald-300">
+                    {formatFaNumber(item.matches.length)} رخداد
+                  </span>
                 ) : (
-                  <span className="text-slate-400">هنوز یافت نشد</span>
+                  <span className="text-slate-300">یافت نشد</span>
                 )}
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-300">
                 {item.matches.length > 0
-                  ? `نخستین جایگاه: رقم ${formatFaNumber(item.matches[0] + 1)}`
-                  : 'احتمال نظری در این طول پایین یا تصادفی بوده است'}
+                  ? `نخستین جا: رقم ${formatFaNumber(item.matches[0] + 1)}`
+                  : 'در این طول دیده نشد'}
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Chart + Sequence Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Smooth Chart + Sequence Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0E1629] p-4 space-y-3">
           <div className="text-xs font-medium text-slate-200">
-            منحنی افزایش احتمال یافتن الگو با رشد تعداد ارقام
+            منحنی افزایش احتمال با رشد طول دنباله
           </div>
-          <svg
-            viewBox={`0 0 ${chartW} ${chartH}`}
-            className="w-full h-auto"
-            role="img"
-            aria-label="نمودار احتمال یافتن الگو از ۱۰ تا ۱۰ هزار رقم"
-          >
-            {[0, 0.25, 0.5, 0.75, 1].map((tick) => {
+          <div dir="ltr">
+            <svg
+              viewBox={`0 0 ${chartW} ${chartH}`}
+              className="w-full h-auto"
+              role="img"
+              aria-label="نمودار احتمال یافتن الگو از ۱۰ تا ۱۰ هزار رقم"
+            >
+            {[0, 0.5, 1].map((tick) => {
               const y = yForProb(tick);
               return (
                 <g key={tick}>
                   <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#1E293B" strokeWidth="1" />
                   <text
                     x={padL - 8}
-                    y={y + 4}
+                    y={y + 5}
                     textAnchor="end"
-                    fill="#94A3B8"
-                    fontSize="10"
-                    fontFamily="JetBrains Mono, monospace"
+                    fill="#CBD5E1"
+                    fontSize="14"
                   >
-                    {Math.round(tick * 100)}%
+                    {formatFaNumber(Math.round(tick * 100))}٪
                   </text>
                 </g>
               );
@@ -224,46 +248,51 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
             {LENGTH_TIERS.map((len, idx) => (
               <text
                 key={len}
-                x={xForTierIdx(idx)}
+                x={xForLen(len)}
                 y={chartH - 12}
                 textAnchor="middle"
-                fill={idx === tierIndex ? '#38BDF8' : '#94A3B8'}
-                fontSize="10"
+                fill={idx === tierIndex ? '#38BDF8' : '#CBD5E1'}
+                fontSize="14"
                 fontWeight={idx === tierIndex ? '700' : '400'}
-                fontFamily="JetBrains Mono, monospace"
               >
-                {len}
+                {formatFaNumber(len)}
               </text>
             ))}
 
-            <path d={pathD} fill="none" stroke="#818CF8" strokeWidth="2.5" />
+            <path d={pathD} fill="none" stroke="#818CF8" strokeWidth="2.5" strokeLinejoin="round" />
 
-            {curve.map((pt, idx) => (
+            {tierCurve.map((pt, idx) => (
               <circle
                 key={pt.sequenceLength}
-                cx={xForTierIdx(idx)}
+                cx={xForLen(pt.sequenceLength)}
                 cy={yForProb(pt.exactProbability)}
-                r={idx === tierIndex ? 6 : 4}
+                r={idx === tierIndex ? 6.5 : 4.5}
                 fill={idx === tierIndex ? '#38BDF8' : '#818CF8'}
                 stroke="#0B1120"
                 strokeWidth="2"
               />
-            ))}
-          </svg>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            در طول <strong className="text-slate-200">{formatFaNumber(selectedTier.length)} رقم</strong>، احتمال نظری دقیق برابر با{' '}
-            <strong className="text-sky-300">{formatPercentFa(selectedCurvePt.exactProbability, 2)}</strong> است.
+              ))}
+            </svg>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            در طول <strong className="text-slate-50">{formatFaNumber(selectedTier.length)} رقم</strong>، احتمال نظری برابر با{' '}
+            <strong className="text-sky-300">
+              {selectedCurvePt.exactProbability > 0.999
+                ? 'بیش از ۹۹٫۹٪'
+                : formatPercentFa(selectedCurvePt.exactProbability, 2)}
+            </strong>{' '}
+            است.
           </p>
         </div>
 
-        <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#111A2E] p-5 space-y-3">
+        <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-slate-200">
-              بازرسی پیشوند {formatFaNumber(selectedTier.length)} رقمی (الگوی{' '}
+            <span className="font-semibold text-slate-100">
+              بررسی {formatFaNumber(selectedTier.length)} رقم (الگوی{' '}
               <span dir="ltr" className="font-mono text-amber-300">{activePattern}</span>)
             </span>
-            <span className="text-slate-400 tabular-nums">
-              {selectedTier.matches.length} رخداد علامت‌گذاری‌شده
+            <span className="text-slate-300">
+              {formatFaNumber(selectedTier.matches.length)} رخداد علامت‌گذاری‌شده
             </span>
           </div>
           <DigitHighlighter
@@ -272,11 +301,21 @@ export const Module5LengthMatters: React.FC<Module5LengthMattersProps> = ({
             matchIndices={selectedTier.matches}
             maxDisplayChars={700}
           />
-          <p className="text-xs text-slate-400 leading-relaxed">
-            توجه کنید که در یک دنباله کوتاه ممکن است هیچ رخدادی نبینید، اما با افزایش تعداد ارقام در همان دنباله بذرمحور، الگوی مورد نظر سرانجام پدیدار می‌شود — بدون آنکه هیچ قطعیت ۱۰۰٪ در نمونه متناهی وجود داشته باشد.
-          </p>
         </div>
       </div>
+
+      {/* 3. One takeaway sentence */}
+      <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-sm text-slate-100 leading-relaxed">
+        <strong className="text-sky-300">نکته کلیدی: </strong>
+        با طولانی‌تر شدن دنباله، شانس دیدن یک الگوی ثابت به‌سرعت بالا می‌رود، اما در هیچ طول متناهی تضمین صددرصد وجود ندارد.
+      </div>
+
+      {/* 4. Learn more */}
+      <LearnMore title="بیشتر بدانید: چرا افزایش احتمال به معنای قطعیت نیست؟">
+        <p>
+          در یک دنباله کوتاه ممکن است هیچ رخدادی نبینید. با افزایش تعداد ارقام، شانس ظاهر شدن الگو بیشتر می‌شود؛ اما در یک دنباله متناهی ممکن است الگوی مورد نظر اصلاً دیده نشود و هیچ تضمینی برای پدیدار شدن آن وجود ندارد.
+        </p>
+      </LearnMore>
     </div>
   );
 };

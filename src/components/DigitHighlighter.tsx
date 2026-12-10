@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { formatFaNumber } from '../lib/persianFormat';
 
 interface DigitHighlighterProps {
   digits: string;
@@ -11,73 +13,188 @@ interface DigitHighlighterProps {
 /**
  * Renders a sequence of decimal digits strictly LTR in monospace,
  * highlighting all characters covered by any match in `matchIndices`.
- * Handles overlapping matches cleanly via a boolean coverage mask.
+ * For long sequences, centers a sliding window around the currently selected
+ * match and provides Previous/Next match navigation so no counted match is hidden.
  */
 export const DigitHighlighter: React.FC<DigitHighlighterProps> = ({
   digits,
   pattern,
   matchIndices,
-  maxDisplayChars = 600,
+  maxDisplayChars = 540,
   startPosition1Based,
 }) => {
-  const truncated = digits.length > maxDisplayChars;
-  const visibleDigits = truncated ? digits.slice(0, maxDisplayChars) : digits;
-  const k = pattern.length;
+  const [activeMatchIdx, setActiveMatchIdx] = useState<number>(0);
 
-  // Build mask of highlighted character positions
-  const mask = new Uint8Array(visibleDigits.length);
-  for (const idx of matchIndices) {
-    if (idx < 0 || idx >= visibleDigits.length) continue;
-    const end = Math.min(visibleDigits.length, idx + k);
-    for (let pos = idx; pos < end; pos++) {
-      mask[pos] = 1;
+  useEffect(() => {
+    setActiveMatchIdx(0);
+  }, [digits, pattern, matchIndices.length]);
+
+  const clampedMatchPos =
+    matchIndices.length > 0
+      ? Math.min(activeMatchIdx, matchIndices.length - 1)
+      : 0;
+  const focusedMatchStart =
+    matchIndices.length > 0 ? matchIndices[clampedMatchPos] : 0;
+
+  const needsWindowing = digits.length > maxDisplayChars;
+
+  let windowStart = 0;
+  let windowEnd = digits.length;
+
+  if (needsWindowing) {
+    if (matchIndices.length > 0) {
+      const half = Math.floor((maxDisplayChars - pattern.length) / 2);
+      windowStart = Math.max(0, focusedMatchStart - half);
+      windowEnd = windowStart + maxDisplayChars;
+      if (windowEnd > digits.length) {
+        windowEnd = digits.length;
+        windowStart = Math.max(0, windowEnd - maxDisplayChars);
+      }
+    } else {
+      windowStart = 0;
+      windowEnd = maxDisplayChars;
     }
   }
 
-  // Group contiguous runs of highlighted vs normal digits
-  const segments: Array<{ text: string; highlighted: boolean; key: number }> = [];
+  const visibleDigits = digits.slice(windowStart, windowEnd);
+  const k = pattern.length;
+
+  // Build masks for all visible matches and the currently focused match
+  const mask = new Uint8Array(visibleDigits.length);
+  const activeMask = new Uint8Array(visibleDigits.length);
+
+  for (let m = 0; m < matchIndices.length; m++) {
+    const absIdx = matchIndices[m];
+    const relStart = absIdx - windowStart;
+    const relEnd = relStart + k;
+    if (relEnd <= 0 || relStart >= visibleDigits.length) continue;
+    const clampedStart = Math.max(0, relStart);
+    const clampedEnd = Math.min(visibleDigits.length, relEnd);
+    for (let pos = clampedStart; pos < clampedEnd; pos++) {
+      mask[pos] = 1;
+      if (m === clampedMatchPos) {
+        activeMask[pos] = 1;
+      }
+    }
+  }
+
+  // Group contiguous runs of (highlighted, isFocused)
+  const segments: Array<{
+    text: string;
+    highlighted: boolean;
+    focused: boolean;
+    key: number;
+  }> = [];
+
   let i = 0;
   while (i < visibleDigits.length) {
     const isHl = mask[i] === 1;
+    const isFoc = activeMask[i] === 1;
     let j = i + 1;
-    while (j < visibleDigits.length && (mask[j] === 1) === isHl) {
+    while (
+      j < visibleDigits.length &&
+      (mask[j] === 1) === isHl &&
+      (activeMask[j] === 1) === isFoc
+    ) {
       j++;
     }
     segments.push({
       text: visibleDigits.slice(i, j),
       highlighted: isHl,
+      focused: isFoc,
       key: i,
     });
     i = j;
   }
 
+  const baseOffset = startPosition1Based !== undefined ? startPosition1Based - 1 : 0;
+  const displayStartPos = baseOffset + windowStart + 1;
+  const displayEndPos = baseOffset + windowEnd;
+
   return (
-    <div
-      dir="ltr"
-      className="rounded-lg border border-slate-800 bg-[#080D1A] p-3 font-mono text-xs sm:text-sm leading-7 tracking-wider text-slate-300 break-all select-all"
-    >
-      {startPosition1Based !== undefined && (
-        <span className="text-slate-500 mr-2 select-none text-[11px]">
-          [{startPosition1Based}..]:
-        </span>
+    <div className="space-y-2">
+      {needsWindowing && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          {matchIndices.length > 0 ? (
+            <>
+              <span>
+                تطابق{' '}
+                <strong className="text-amber-300">
+                  {formatFaNumber(clampedMatchPos + 1)}
+                </strong>{' '}
+                از {formatFaNumber(matchIndices.length)} · موقعیت رقم{' '}
+                <strong className="text-slate-100">
+                  {formatFaNumber(baseOffset + focusedMatchStart + 1)}
+                </strong>{' '}
+                <span className="text-slate-300">
+                  (بازه نمایش: {formatFaNumber(displayStartPos)} تا {formatFaNumber(displayEndPos)} از {formatFaNumber(digits.length)})
+                </span>
+              </span>
+
+              {matchIndices.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={clampedMatchPos <= 0}
+                    onClick={() => setActiveMatchIdx((p) => Math.max(0, p - 1))}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40 transition-colors min-h-[36px]"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>تطابق قبلی</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={clampedMatchPos >= matchIndices.length - 1}
+                    onClick={() =>
+                      setActiveMatchIdx((p) => Math.min(matchIndices.length - 1, p + 1))
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40 transition-colors min-h-[36px]"
+                  >
+                    <span>تطابق بعدی</span>
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <span>
+              نمایش ارقام {formatFaNumber(displayStartPos)} تا {formatFaNumber(displayEndPos)} از {formatFaNumber(digits.length)} رقم (تطابقی یافت نشد)
+            </span>
+          )}
+        </div>
       )}
-      {segments.map((seg) =>
-        seg.highlighted ? (
-          <mark
-            key={seg.key}
-            className="rounded bg-amber-400/25 px-0.5 text-amber-200 ring-1 ring-amber-400/50 font-semibold"
-          >
-            {seg.text}
-          </mark>
-        ) : (
-          <span key={seg.key}>{seg.text}</span>
-        )
-      )}
-      {truncated && (
-        <span className="text-slate-500 ml-2 select-none text-xs">
-          ... (+{digits.length - maxDisplayChars} رقم دیگر)
-        </span>
-      )}
+
+      <div
+        dir="ltr"
+        className="rounded-lg border border-slate-800 bg-[#080D1A] p-3 font-mono text-xs sm:text-sm leading-7 tracking-wider text-slate-200 break-all select-all"
+      >
+        {(startPosition1Based !== undefined || windowStart > 0) && (
+          <span className="text-slate-400 mr-2 select-none text-xs">
+            {windowStart > 0 ? '... ' : ''}[{displayStartPos}..]:
+          </span>
+        )}
+        {segments.map((seg) =>
+          seg.highlighted ? (
+            <mark
+              key={seg.key}
+              className={
+                seg.focused
+                  ? 'rounded bg-amber-400/35 px-0.5 text-amber-100 ring-2 ring-amber-400 font-bold'
+                  : 'rounded bg-amber-400/20 px-0.5 text-amber-200 ring-1 ring-amber-400/40 font-semibold'
+              }
+            >
+              {seg.text}
+            </mark>
+          ) : (
+            <span key={seg.key}>{seg.text}</span>
+          )
+        )}
+        {windowEnd < digits.length && (
+          <span dir="rtl" className="text-slate-300 ml-2 select-none text-xs inline-block font-sans">
+            ... ({formatFaNumber(digits.length - windowEnd)} رقم دیگر پس از این بازه)
+          </span>
+        )}
+      </div>
     </div>
   );
 };

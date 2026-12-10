@@ -10,18 +10,31 @@ export function formatFaNumber(value: number, maxFractionDigits = 0): string {
 
 export function formatPercentFa(probability: number, decimals = 2): string {
   const pct = probability * 100;
-  if (pct > 0 && pct < 0.01) {
-    return `${pct.toExponential(2)}%`;
+  if (pct === 0) {
+    return `${formatFaNumber(0)}٪`;
   }
-  return `${pct.toFixed(decimals)}%`;
+  if (pct > 0 && pct < 0.01) {
+    const small = new Intl.NumberFormat('fa-IR', {
+      maximumSignificantDigits: 2,
+    }).format(pct);
+    return `${small}٪`;
+  }
+  const formatted = new Intl.NumberFormat('fa-IR', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(pct);
+  return `${formatted}٪`;
 }
 
 export function formatScientificProbability(probability: number): string {
-  if (probability === 0) return '0';
+  if (probability <= 0) return formatFaNumber(0);
   if (probability >= 0.001) {
-    return `${(probability * 100).toFixed(3)}%`;
+    return formatPercentFa(probability, 2);
   }
-  const exp = Math.floor(Math.log10(probability));
-  const mantissa = probability / Math.pow(10, exp);
-  return `${mantissa.toFixed(2)} × 10^(${exp})`;
+  const denom = Math.round(1 / probability);
+  if (denom > 0 && Math.abs(1 / denom - probability) < probability * 1e-6) {
+    return `۱ در ${formatFaNumber(denom)}`;
+  }
+  const pct = probability * 100;
+  return `${new Intl.NumberFormat('fa-IR', { maximumSignificantDigits: 2 }).format(pct)}٪`;
 }

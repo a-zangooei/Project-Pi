@@ -195,6 +195,7 @@ export function runSeededSimulations(options: {
   pattern: string;
   sequenceLength: number;
   numSimulations: number;
+  runNumber?: number;
   streamName?: string;
   maxInspectableSamples?: number;
 }): SimulationResult {
@@ -203,15 +204,17 @@ export function runSeededSimulations(options: {
     pattern,
     sequenceLength,
     numSimulations,
+    runNumber = 1,
     streamName = 'probability-lab',
     maxInspectableSamples = 8,
   } = options;
 
   const safeSeqLen = Math.max(1, Math.min(20000, Math.floor(sequenceLength)));
   const safeSims = Math.max(1, Math.min(2000, Math.floor(numSimulations)));
+  const safeRun = Math.max(1, Math.floor(runNumber));
   const rng = createPrng(
     seed,
-    `${streamName}:p=${pattern}:n=${safeSeqLen}:m=${safeSims}`
+    `${streamName}:p=${pattern}:n=${safeSeqLen}:m=${safeSims}:run=${safeRun}`
   );
 
   let successCount = 0;
@@ -262,4 +265,33 @@ export function buildLengthProbabilityCurve(
     approxProbability: approximateOccurrenceProbability(pattern.length, len),
     singlePositionProbability: singlePositionProbability(pattern.length),
   }));
+}
+
+/**
+ * Generates a smooth logarithmically-spaced probability curve between minLen and maxLen,
+ * always including any optional `extraLengths` (like the active slider length).
+ */
+export function buildSmoothLogProbabilityCurve(
+  pattern: string,
+  minLen = 10,
+  maxLen = 10000,
+  steps = 48,
+  extraLengths: readonly number[] = []
+): LengthCurvePoint[] {
+  const logMin = Math.log10(Math.max(1, minLen));
+  const logMax = Math.log10(Math.max(minLen, maxLen));
+  const lengthSet = new Set<number>();
+
+  for (let i = 0; i <= steps; i++) {
+    const val = Math.round(Math.pow(10, logMin + (i / steps) * (logMax - logMin)));
+    lengthSet.add(Math.max(minLen, Math.min(maxLen, val)));
+  }
+  for (const extra of extraLengths) {
+    if (Number.isFinite(extra) && extra >= minLen && extra <= maxLen) {
+      lengthSet.add(Math.round(extra));
+    }
+  }
+
+  const sorted = Array.from(lengthSet).sort((a, b) => a - b);
+  return buildLengthProbabilityCurve(pattern, sorted);
 }

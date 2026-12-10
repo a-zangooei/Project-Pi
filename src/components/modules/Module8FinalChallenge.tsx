@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, HelpCircle, RotateCcw, Award } from 'lucide-react';
 import { createPrng, shuffleDeterministic } from '../../lib/prng';
 import { formatFaNumber } from '../../lib/persianFormat';
+import { LearnMore } from '../LearnMore';
 
 type StatementAnswer = 'correct' | 'incorrect' | 'unproven';
 
@@ -35,7 +36,7 @@ const STATEMENTS: ChallengeStatement[] = [
     text: 'تاریخ تولد یک فرد ممکن است در بخش‌هایی از ارقام عدد پی دیده شود.',
     answer: 'correct',
     explanation:
-      'درست است. بسیاری از دنباله‌های ۶ یا ۸ رقمی واقعاً در میان میلیون‌ها رقم نخست عدد پی ظاهر شده‌اند و خودتان هم در بخش ۲ نمونه‌های واقعی آن را دیدید.',
+      'درست است. برای نمونه، الگوی تاریخ ۶ رقمی 800102 (۲ فروردین ۱۳۸۰) در بخش ۲، دقیقاً در جایگاه اعشاری ۲۸٬۱۸۰ از ۱۰۰٬۰۰۰ رقم نخست پی دیده می‌شود (در حالی که بسیاری از الگوهای طولانی‌تر مثل 20001231 در این ۱۰۰٬۰۰۰ رقم نخست ظاهر نشده‌اند).',
     conceptTag: 'مشاهده تجربی الگوها',
   },
   {
@@ -81,7 +82,6 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
 }) => {
   const [responses, setResponses] = useState<Record<string, StatementAnswer>>({});
 
-  // Ordered deterministically by current seed
   const orderedStatements = useMemo(() => {
     const rng = createPrng(seed, 'module8-challenge-order');
     return shuffleDeterministic(STATEMENTS, rng);
@@ -107,36 +107,35 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-3">
-        <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
-          <span className="text-sky-400 font-medium">بخش هشتم</span>
-          <span aria-hidden="true">·</span>
-          <span>چالش نهایی با ترتیب بذرمحور ({seed})</span>
+    <div className="space-y-5">
+      {/* 1. Short question */}
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-sky-300">
+          بخش ۸ از ۸ · آزمون جمع‌بندی · کد آزمایش: <span dir="ltr" className="font-mono">{seed}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          آزمون جمع‌بندی: واقعیت علمی را از برداشت اشتباه جدا کنید
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
+          کدام ادعا درباره عدد پی درست، نادرست یا هنوز اثبات‌نشده است؟
         </h1>
-        <p className="text-slate-300 text-base leading-relaxed max-w-3xl">
-          هر جمله زیر را بخوانید و مشخص کنید که از نظر ریاضی و آماری «درست»، «نادرست» یا «هنوز اثبات نشده» است. ترتیب پرسش‌ها بر اساس بذر فعلی (<span dir="ltr" className="font-mono text-sky-300">{seed}</span>) چیده شده است.
+        <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
+          برای هر جمله یکی از سه گزینه را انتخاب کنید تا جمع‌بندی آزمایشگاه تکمیل شود.
         </p>
       </div>
 
       {/* Progress summary bar */}
-      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <span className="text-slate-300 tabular-nums">
+      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <span className="text-slate-200">
           پاسخ داده‌شده: <strong className="text-sky-300">{formatFaNumber(answeredCount)}</strong> از{' '}
           {formatFaNumber(orderedStatements.length)} جمله
         </span>
         <div className="flex items-center gap-4">
-          <span className="text-emerald-300 tabular-nums">
-            پاسخ درست تا اینجا: {formatFaNumber(correctCount)}
+          <span className="text-emerald-300 font-medium">
+            پاسخ درست: {formatFaNumber(correctCount)}
           </span>
           {answeredCount > 0 && (
             <button
               type="button"
               onClick={() => setResponses({})}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-100 hover:bg-slate-700 transition-colors min-h-[38px]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>تکرار آزمون</span>
@@ -145,7 +144,7 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
         </div>
       </div>
 
-      {/* Statements List */}
+      {/* 2. Main interaction: Quiz cards */}
       <div className="space-y-4">
         {orderedStatements.map((stmt, idx) => {
           const userChoice = responses[stmt.id];
@@ -155,29 +154,27 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
           return (
             <div
               key={stmt.id}
-              className="rounded-xl border border-slate-800 bg-[#111A2E] p-5 space-y-4"
+              className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-4"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-xs text-slate-400">
-                    جمله {formatFaNumber(idx + 1)} · {stmt.conceptTag}
-                  </div>
-                  <h2 className="text-base font-medium text-slate-100 leading-relaxed">
-                    {stmt.text}
-                  </h2>
+              <div className="space-y-1">
+                <div className="text-xs text-slate-300">
+                  جمله {formatFaNumber(idx + 1)} · {stmt.conceptTag}
                 </div>
+                <h2 className="text-sm sm:text-base font-medium text-slate-100 leading-relaxed">
+                  {stmt.text}
+                </h2>
               </div>
 
               <div className="flex flex-wrap gap-2.5">
                 {(['correct', 'incorrect', 'unproven'] as StatementAnswer[]).map((opt) => {
                   const selected = userChoice === opt;
                   let btnStyle =
-                    'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-600';
+                    'border-slate-700 bg-[#0B1120] text-slate-100 hover:border-slate-500';
                   if (selected) {
                     btnStyle =
                       opt === stmt.answer
-                        ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                        : 'border-amber-400 bg-amber-500/20 text-amber-200';
+                        ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
+                        : 'border-amber-400 bg-amber-500/20 text-amber-100';
                   }
 
                   return (
@@ -186,7 +183,7 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
                       type="button"
                       onClick={() => handleAnswer(stmt.id, opt)}
                       aria-pressed={selected}
-                      className={`rounded-lg border px-4 py-2 text-xs font-medium transition-colors min-h-[40px] ${btnStyle}`}
+                      className={`rounded-lg border px-4 py-2 text-xs sm:text-sm font-medium transition-colors min-h-[42px] ${btnStyle}`}
                     >
                       {ANSWER_LABELS[opt]}
                     </button>
@@ -215,7 +212,7 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
                         ? `آفرین! پاسخ «${ANSWER_LABELS[stmt.answer]}» دقیق بود.`
                         : `پاسخ دقیق: «${ANSWER_LABELS[stmt.answer]}»`}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-200">{stmt.explanation}</p>
+                    <p className="text-xs sm:text-sm text-slate-100">{stmt.explanation}</p>
                   </div>
                 </div>
               )}
@@ -224,42 +221,51 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
         })}
       </div>
 
-      {/* Personalized Summary & Final Conclusion */}
+      {/* Personalized Summary when complete */}
       {allAnswered && (
         <section
           aria-label="خلاصه و جمع‌بندی نهایی"
-          className="rounded-xl border border-indigo-500/40 bg-[#131E36] p-6 space-y-5"
+          className="rounded-xl border border-indigo-500/40 bg-[#131E36] p-5 space-y-4"
         >
           <div className="flex items-start gap-3">
             <Award className="h-6 w-6 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-slate-50">
-                جمع‌بندی شخصی شما: {formatFaNumber(correctCount)} از {formatFaNumber(orderedStatements.length)} پاسخ دقیق
+              <h2 className="text-base sm:text-lg font-bold text-slate-50">
+                جمع‌بندی شما: {formatFaNumber(correctCount)} از {formatFaNumber(orderedStatements.length)} پاسخ دقیق
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-200 leading-relaxed">
                 {correctCount >= 5
                   ? 'درک بسیار دقیقی از مرز بین احتمال، بی‌نهایت و ادعاهای اثبات‌شده درباره عدد پی به دست آورده‌اید.'
                   : 'توضیحات هر پرسش را مرور کردید؛ اکنون مهم‌ترین تمایزهای علمی این آزمایشگاه در دسترس شماست.'}
               </p>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
-              <div className="font-semibold text-sky-300">آنچه با تجربه آزمایشگاه دیدیم:</div>
-              <p>
-                در دنباله‌های کوتاه، یافتن یک الگوی چندرقمی نادر است؛ اما هرچه طول دنباله بیشتر شود یا الگوهای بیشتری را هم‌زمان جستجو کنیم، احتمال دیدن تطابق به‌سرعت بالا می‌رود.
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
-              <div className="font-semibold text-indigo-300">مرز علم ریاضی و پی:</div>
-              <p>
-                عدد پی گنگ و بی‌نهایت است، ولی چون «نرمال بودن» آن هنوز اثبات نشده، وجود قطعی هر الگوی دلخواه در آن یک فرضیه باقی مانده و هیچ تطابقی نشان‌دهنده پیام پنهان نیست.
-              </p>
-            </div>
-          </div>
         </section>
       )}
+
+      {/* 3. One takeaway sentence */}
+      <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-sm text-slate-100 leading-relaxed">
+        <strong className="text-sky-300">نکته کلیدی: </strong>
+        عدد پی گنگ و بی‌پایان است و دیدن الگوهای آشنا در بخش‌هایی از آن طبیعی است، اما وجود قطعی هر الگوی دلخواه هنوز اثبات نشده است.
+      </div>
+
+      {/* 4. Learn more */}
+      <LearnMore title="بیشتر بدانید: جمع‌بندی علمی کل آزمایشگاه">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
+            <div className="font-semibold text-sky-300">آنچه با تجربه آزمایشگاه دیدیم:</div>
+            <p>
+              در دنباله‌های کوتاه، یافتن یک الگوی چندرقمی نادر است؛ اما هرچه طول دنباله بیشتر شود یا الگوهای بیشتری را هم‌زمان جستجو کنیم، احتمال دیدن تطابق به‌سرعت بالا می‌رود.
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
+            <div className="font-semibold text-indigo-300">مرز علم ریاضی و پی:</div>
+            <p>
+              عدد پی گنگ و بی‌نهایت است، ولی چون «نرمال بودن» آن هنوز اثبات نشده، وجود قطعی هر الگوی دلخواه در آن یک فرضیه باقی مانده و هیچ تطابقی نشان‌دهنده پیام پنهان نیست.
+            </p>
+          </div>
+        </div>
+      </LearnMore>
     </div>
   );
 };

@@ -6,11 +6,18 @@ import { createPrng, normalizeSeed, shuffleDeterministic } from './prng';
 import { findAllMatchIndices, normalizeDigitInput, searchPiDigits } from './piSearch';
 import {
   approximateOccurrenceProbability,
+  buildSmoothLogProbabilityCurve,
   exactPatternProbability,
   runSeededSimulations,
   singlePositionProbability,
 } from './probability';
-import { buildDatePatternFormats, runMultiPatternExperiment } from './patterns';
+import {
+  buildDatePatternFormats,
+  gregorianToJalali,
+  jalaliToGregorian,
+  runMultiPatternExperiment,
+} from './patterns';
+import { formatFaNumber, formatPercentFa, formatScientificProbability } from './persianFormat';
 import { buildShareableUrl, parseLabUrlParams } from './urlState';
 
 test('PRNG reproducibility: same seed yields identical sequence across instances', () => {
@@ -63,6 +70,11 @@ test('Genuine Pi dataset checkpoints and search accuracy', () => {
   assert.equal(feynman.found, true);
   assert.equal(feynman.firstPosition1Based, 762);
 
+  // 2 Farvardin 1380 preset (800102) begins at 28180th decimal place
+  const farvardin80 = searchPiDigits(PI_DECIMAL_DIGITS, '800102');
+  assert.equal(farvardin80.found, true);
+  assert.equal(farvardin80.firstPosition1Based, 28180);
+
   // Persian numerals normalized properly
   const persian = searchPiDigits(PI_DECIMAL_DIGITS, '۱۴۱۵۹');
   assert.equal(persian.found, true);
@@ -98,22 +110,42 @@ test('Probability math: exact KMP automaton accounts for overlapping patterns', 
   assert.ok(Math.abs(pApprox - 0.0199) < 1e-12);
 });
 
-test('Seeded simulation determinism', () => {
+test('Seeded simulation determinism and runNumber differentiation', () => {
   const simA = runSeededSimulations({
     seed: 'PI2026',
     pattern: '42',
     sequenceLength: 100,
     numSimulations: 50,
+    runNumber: 1,
   });
   const simB = runSeededSimulations({
     seed: 'PI2026',
     pattern: '42',
     sequenceLength: 100,
     numSimulations: 50,
+    runNumber: 1,
   });
+  const simRun2a = runSeededSimulations({
+    seed: 'PI2026',
+    pattern: '42',
+    sequenceLength: 100,
+    numSimulations: 50,
+    runNumber: 2,
+  });
+  const simRun2b = runSeededSimulations({
+    seed: 'PI2026',
+    pattern: '42',
+    sequenceLength: 100,
+    numSimulations: 50,
+    runNumber: 2,
+  });
+
   assert.equal(simA.successCount, simB.successCount);
   assert.equal(simA.totalOccurrencesAcrossTrials, simB.totalOccurrencesAcrossTrials);
   assert.equal(simA.samples[0].digits, simB.samples[0].digits);
+
+  assert.equal(simRun2a.samples[0].digits, simRun2b.samples[0].digits);
+  assert.notEqual(simA.samples[0].digits, simRun2a.samples[0].digits);
 });
 
 test('Date pattern formats and multi-pattern experiment determinism', () => {
@@ -148,29 +180,63 @@ test('Date pattern formats and multi-pattern experiment determinism', () => {
   assert.ok(multi1.anyPatternHitRate >= multi1.singlePatternHitRate);
 });
 
-test('Seed URL parsing and GitHub Pages subpath serialization', () => {
-  const parsed = parseLabUrlParams('?seed=PI2026&step=4&k=5&n=1000&m=200');
+test('Seed URL parsing, clamping (k max 6, run), and GitHub Pages subpath serialization', () => {
+  const parsed = parseLabUrlParams('?seed=PI2026&step=4&k=5&n=1000&m=200&run=3');
   assert.equal(parsed.seed, 'PI2026');
   assert.equal(parsed.step, 4);
   assert.equal(parsed.patternLength, 5);
   assert.equal(parsed.sequenceLength, 1000);
   assert.equal(parsed.simulations, 200);
+  assert.equal(parsed.runNumber, 3);
 
-  const clamped = parseLabUrlParams('?seed=%20TEST%20&step=99');
+  const clamped = parseLabUrlParams('?seed=%20TEST%20&step=99&k=8&run=0');
   assert.equal(clamped.seed, 'TEST');
   assert.equal(clamped.step, 8);
+  assert.equal(clamped.patternLength, 6);
+  assert.equal(clamped.runNumber, 1);
 
   const shared = buildShareableUrl(
-    { seed: 'PI2026', step: 4, patternLength: 4, sequenceLength: 1000, simulations: 100 },
+    { seed: 'PI2026', step: 4, patternLength: 8, sequenceLength: 1000, simulations: 100, runNumber: 2 },
     'https://a-zangooei.github.io/Project-Pi/?old=1'
   );
   assert.equal(
     shared,
-    'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=4&k=4&n=1000&m=100'
+    'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=4&k=6&n=1000&m=100&run=2'
   );
 
   // Relative query URL used by history.replaceState preserves GitHub Pages subpath
   const relQuery = buildShareableUrl({ seed: 'PI2026', step: 6 });
   const resolvedOnSubpath = new URL(relQuery, 'https://a-zangooei.github.io/Project-Pi/').toString();
   assert.equal(resolvedOnSubpath, 'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=6');
+});
+
+test('Smooth log probability curve generates dense monotonically increasing points', () => {
+  const curve = buildSmoothLogProbabilityCurve('123', 10, 10000, 48, [350]);
+  assert.ok(curve.length >= 45);
+  assert.equal(curve[0].sequenceLength, 10);
+  assert.equal(curve[curve.length - 1].sequenceLength, 10000);
+  assert.ok(curve.some((p) => p.sequenceLength === 350));
+  for (let i = 1; i < curve.length; i++) {
+    assert.ok(curve[i].sequenceLength > curve[i - 1].sequenceLength);
+    assert.ok(curve[i].exactProbability >= curve[i - 1].exactProbability);
+  }
+});
+
+test('Jalali and Gregorian calendar conversions match exact reference dates', () => {
+  assert.deepEqual(jalaliToGregorian(1380, 1, 2), { year: 2001, month: 3, day: 22 });
+  assert.deepEqual(gregorianToJalali(2001, 3, 22), { year: 1380, month: 1, day: 2 });
+
+  assert.deepEqual(jalaliToGregorian(1379, 5, 12), { year: 2000, month: 8, day: 2 });
+  assert.deepEqual(gregorianToJalali(2000, 8, 2), { year: 1379, month: 5, day: 12 });
+
+  assert.deepEqual(jalaliToGregorian(1403, 12, 30), { year: 2025, month: 3, day: 20 });
+  assert.deepEqual(gregorianToJalali(2025, 3, 20), { year: 1403, month: 12, day: 30 });
+});
+
+test('Persian prose number and probability formatting uses Persian digits', () => {
+  const pct = formatPercentFa(0.6323, 1);
+  assert.match(pct, /^[۰-۹٫]+٪$/);
+  assert.equal(formatFaNumber(28180), '۲۸٬۱۸۰');
+  const tiny = formatScientificProbability(0.0001);
+  assert.match(tiny, /۱ در ۱۰٬۰۰۰/);
 });

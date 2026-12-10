@@ -8,6 +8,8 @@
 import { DEFAULT_SEED, normalizeSeed } from './prng';
 
 export const TOTAL_STEPS = 8;
+export const MIN_PATTERN_LENGTH = 1;
+export const MAX_PATTERN_LENGTH = 6;
 
 export interface LabUrlState {
   seed: string;
@@ -16,11 +18,22 @@ export interface LabUrlState {
   patternLength?: number;
   sequenceLength?: number;
   simulations?: number;
+  runNumber?: number;
 }
 
 export function clampStep(rawStep: number): number {
   if (!Number.isFinite(rawStep)) return 1;
   return Math.max(1, Math.min(TOTAL_STEPS, Math.floor(rawStep)));
+}
+
+export function clampPatternLength(rawK: number): number {
+  if (!Number.isFinite(rawK)) return 3;
+  return Math.max(MIN_PATTERN_LENGTH, Math.min(MAX_PATTERN_LENGTH, Math.floor(rawK)));
+}
+
+export function clampRunNumber(rawRun: number): number {
+  if (!Number.isFinite(rawRun)) return 1;
+  return Math.max(1, Math.min(9999, Math.floor(rawRun)));
 }
 
 export function parseLabUrlParams(search: string): LabUrlState {
@@ -33,19 +46,36 @@ export function parseLabUrlParams(search: string): LabUrlState {
 
   const state: LabUrlState = { seed, step };
 
-  const rawK = Number(params.get('k'));
-  if (Number.isInteger(rawK) && rawK >= 1 && rawK <= 8) {
-    state.patternLength = rawK;
+  const kParam = params.get('k');
+  if (kParam !== null && kParam.trim() !== '') {
+    const rawK = Number(kParam);
+    if (Number.isFinite(rawK)) {
+      state.patternLength = clampPatternLength(rawK);
+    }
   }
 
-  const rawN = Number(params.get('n'));
-  if (Number.isInteger(rawN) && rawN >= 10 && rawN <= 20000) {
-    state.sequenceLength = rawN;
+  const nParam = params.get('n');
+  if (nParam !== null && nParam.trim() !== '') {
+    const rawN = Number(nParam);
+    if (Number.isFinite(rawN)) {
+      state.sequenceLength = Math.max(10, Math.min(10000, Math.floor(rawN)));
+    }
   }
 
-  const rawM = Number(params.get('m'));
-  if (Number.isInteger(rawM) && rawM >= 10 && rawM <= 1000) {
-    state.simulations = rawM;
+  const mParam = params.get('m');
+  if (mParam !== null && mParam.trim() !== '') {
+    const rawM = Number(mParam);
+    if (Number.isFinite(rawM)) {
+      state.simulations = Math.max(10, Math.min(500, Math.floor(rawM)));
+    }
+  }
+
+  const runParam = params.get('run');
+  if (runParam !== null && runParam.trim() !== '') {
+    const rawRun = Number(runParam);
+    if (Number.isFinite(rawRun)) {
+      state.runNumber = clampRunNumber(rawRun);
+    }
   }
 
   return state;
@@ -64,13 +94,16 @@ export function buildShareableUrl(
   params.set('step', String(clampStep(state.step)));
 
   if (state.patternLength !== undefined) {
-    params.set('k', String(state.patternLength));
+    params.set('k', String(clampPatternLength(state.patternLength)));
   }
   if (state.sequenceLength !== undefined) {
     params.set('n', String(state.sequenceLength));
   }
   if (state.simulations !== undefined) {
     params.set('m', String(state.simulations));
+  }
+  if (state.runNumber !== undefined) {
+    params.set('run', String(clampRunNumber(state.runNumber)));
   }
 
   if (baseHref) {

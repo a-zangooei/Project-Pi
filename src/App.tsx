@@ -1,12 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { DEFAULT_SEED, createRandomSeedCode, normalizeSeed } from './lib/prng';
 import { buildShareableUrl, parseLabUrlParams, clampStep } from './lib/urlState';
 import { Header } from './components/Header';
-import { SeedControlBar } from './components/SeedControlBar';
+import { SeedDrawer } from './components/SeedDrawer';
 import { StepProgress, StepFooterNav } from './components/StepProgress';
 import { Module1PiIntro } from './components/modules/Module1PiIntro';
 import { Module2PiSearch } from './components/modules/Module2PiSearch';
-import { Module3PatternCreator } from './components/modules/Module3PatternCreator';
+import { Module3PatternCreator, LOCAL_OPT_IN_KEY } from './components/modules/Module3PatternCreator';
 import { Module4ProbabilityLab } from './components/modules/Module4ProbabilityLab';
 import { Module5LengthMatters } from './components/modules/Module5LengthMatters';
 import { Module6InfinityConcept } from './components/modules/Module6InfinityConcept';
@@ -16,6 +16,13 @@ import { Module8FinalChallenge } from './components/modules/Module8FinalChalleng
 const STORAGE_SEED_KEY = 'pi_lab_seed_v1';
 const STORAGE_STEP_KEY = 'pi_lab_step_v1';
 const STORAGE_COMPLETED_KEY = 'pi_lab_completed_v1';
+
+interface ProbConfig {
+  patternLength: number;
+  sequenceLength: number;
+  simulations: number;
+  runNumber: number;
+}
 
 function getInitialState() {
   const search = typeof window !== 'undefined' ? window.location.search : '';
@@ -49,6 +56,7 @@ function getInitialState() {
     patternLength: urlParsed.patternLength ?? 3,
     sequenceLength: urlParsed.sequenceLength ?? 1000,
     simulations: urlParsed.simulations ?? 100,
+    runNumber: urlParsed.runNumber ?? 1,
     completedSteps: savedCompleted,
   };
 }
@@ -60,18 +68,21 @@ export default function App() {
   const [currentStep, setCurrentStep] = useState<number>(initial.step);
   const [completedSteps, setCompletedSteps] = useState<number[]>(initial.completedSteps);
   const [piSearchQuery, setPiSearchQuery] = useState<string>('1379');
-  const [probConfig, setProbConfig] = useState<{
-    patternLength: number;
-    sequenceLength: number;
-    simulations: number;
-  }>({
+  const [resetNonce, setResetNonce] = useState<number>(0);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [probConfig, setProbConfig] = useState<ProbConfig>({
     patternLength: initial.patternLength,
     sequenceLength: initial.sequenceLength,
     simulations: initial.simulations,
+    runNumber: initial.runNumber,
   });
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
-  // Sync URL query params (without page reload) and localStorage
+  const currentStepRef = useRef(currentStep);
+  currentStepRef.current = currentStep;
+  const skipNextReplaceRef = useRef(false);
+
+  // Persist state locally
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_SEED_KEY, seed);
@@ -80,29 +91,89 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
+  }, [seed, currentStep, completedSteps]);
 
-    if (typeof window !== 'undefined') {
-      const nextUrl = buildShareableUrl({
-        seed,
-        step: currentStep,
-        patternLength: probConfig.patternLength,
-        sequenceLength: probConfig.sequenceLength,
-        simulations: probConfig.simulations,
-      });
-      window.history.replaceState(null, '', nextUrl);
+  // Normalize initial history entry once on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialUrl = buildShareableUrl({
+      seed: initial.seed,
+      step: initial.step,
+      patternLength: initial.patternLength,
+      sequenceLength: initial.sequenceLength,
+      simulations: initial.simulations,
+      runNumber: initial.runNumber,
+    });
+    window.history.replaceState({ step: initial.step }, '', initialUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Update current URL in place for seed/parameter changes (without pushing extra history entries)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (skipNextReplaceRef.current) {
+      skipNextReplaceRef.current = false;
+      return;
     }
-  }, [seed, currentStep, completedSteps, probConfig]);
+    const nextUrl = buildShareableUrl({
+      seed,
+      step: currentStepRef.current,
+      patternLength: probConfig.patternLength,
+      sequenceLength: probConfig.sequenceLength,
+      simulations: probConfig.simulations,
+      runNumber: probConfig.runNumber,
+    });
+    window.history.replaceState({ step: currentStepRef.current }, '', nextUrl);
+  }, [seed, probConfig]);
+
+  // Support browser back/forward navigation across steps
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const parsed = parseLabUrlParams(window.location.search);
+      skipNextReplaceRef.current = true;
+      setCurrentStep(parsed.step);
+      setSeed(parsed.seed);
+      setProbConfig((prev) => ({
+        patternLength: parsed.patternLength ?? prev.patternLength,
+        sequenceLength: parsed.sequenceLength ?? prev.sequenceLength,
+        simulations: parsed.simulations ?? prev.simulations,
+        runNumber: parsed.runNumber ?? prev.runNumber,
+      }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const markStepCompleted = useCallback((stepNum: number) => {
     setCompletedSteps((prev) => (prev.includes(stepNum) ? prev : [...prev, stepNum]));
   }, []);
 
-  const handleSelectStep = useCallback((step: number) => {
-    setCurrentStep(clampStep(step));
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  const handleSelectStep = useCallback(
+    (step: number) => {
+      const clamped = clampStep(step);
+      if (clamped !== currentStep) {
+        if (typeof window !== 'undefined') {
+          const nextUrl = buildShareableUrl({
+            seed,
+            step: clamped,
+            patternLength: probConfig.patternLength,
+            sequenceLength: probConfig.sequenceLength,
+            simulations: probConfig.simulations,
+            runNumber: probConfig.runNumber,
+          });
+          window.history.pushState({ step: clamped }, '', nextUrl);
+        }
+        setCurrentStep(clamped);
+      }
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [currentStep, seed, probConfig]
+  );
 
   const handleShareUrl = useCallback(async () => {
     const shareUrl = buildShareableUrl(
@@ -112,6 +183,7 @@ export default function App() {
         patternLength: probConfig.patternLength,
         sequenceLength: probConfig.sequenceLength,
         simulations: probConfig.simulations,
+        runNumber: probConfig.runNumber,
       },
       typeof window !== 'undefined' ? window.location.href : undefined
     );
@@ -120,54 +192,81 @@ export default function App() {
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2200);
     } catch {
-      // Fallback: URL is already reflected in address bar via history.replaceState
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2200);
     }
   }, [seed, currentStep, probConfig]);
 
   const handleResetLab = useCallback(() => {
+    const nextConfig: ProbConfig = {
+      patternLength: 3,
+      sequenceLength: 1000,
+      simulations: 100,
+      runNumber: 1,
+    };
     setSeed(DEFAULT_SEED);
-    setCurrentStep(1);
     setPiSearchQuery('1379');
-    setProbConfig({ patternLength: 3, sequenceLength: 1000, simulations: 100 });
+    setProbConfig(nextConfig);
     setCompletedSteps([]);
-  }, []);
-
-  const handleTestPatternInPi = useCallback((pattern: string) => {
-    setPiSearchQuery(pattern);
-    setCurrentStep(2);
+    setResetNonce((n) => n + 1);
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const nextUrl = buildShareableUrl({
+        seed: DEFAULT_SEED,
+        step: 1,
+        ...nextConfig,
+      });
+      if (currentStep !== 1) {
+        window.history.pushState({ step: 1 }, '', nextUrl);
+      } else {
+        window.history.replaceState({ step: 1 }, '', nextUrl);
+      }
+      skipNextReplaceRef.current = true;
     }
-  }, []);
+    setCurrentStep(1);
+    try {
+      localStorage.removeItem(LOCAL_OPT_IN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [currentStep]);
+
+  const handleTestPatternInPi = useCallback(
+    (pattern: string) => {
+      setPiSearchQuery(pattern);
+      handleSelectStep(2);
+    },
+    [handleSelectStep]
+  );
 
   return (
     <div id="lab-top" className="min-h-screen flex flex-col bg-[#0B1120] text-slate-100">
       <Header
-        currentStep={currentStep}
+        seed={seed}
         onSelectStep={handleSelectStep}
+        onOpenSeedDrawer={() => setDrawerOpen(true)}
         onShareUrl={handleShareUrl}
         copiedShare={copiedShare}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 space-y-5">
-        <SeedControlBar
-          seed={seed}
-          onApplySeed={(newSeed) => setSeed(normalizeSeed(newSeed))}
-          onGenerateSeed={() => setSeed(createRandomSeedCode())}
-          onResetLab={handleResetLab}
-          onShareUrl={handleShareUrl}
-          copiedShare={copiedShare}
-        />
+      <SeedDrawer
+        open={drawerOpen}
+        seed={seed}
+        onClose={() => setDrawerOpen(false)}
+        onApplySeed={(newSeed) => setSeed(normalizeSeed(newSeed))}
+        onGenerateSeed={() => setSeed(createRandomSeedCode())}
+        onResetLab={handleResetLab}
+        onShareUrl={handleShareUrl}
+        copiedShare={copiedShare}
+      />
 
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-6 sm:py-5 space-y-3.5 sm:space-y-5">
         <StepProgress
           currentStep={currentStep}
           completedSteps={completedSteps}
           onSelectStep={handleSelectStep}
         />
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0E1629]/70 p-5 sm:p-8 space-y-8">
+        <div className="rounded-2xl border border-slate-800/80 bg-[#0E1629]/80 p-4 sm:p-7 space-y-6">
           {currentStep === 1 && (
             <Module1PiIntro onCompleteStep={() => markStepCompleted(1)} />
           )}
@@ -182,6 +281,7 @@ export default function App() {
           {currentStep === 3 && (
             <Module3PatternCreator
               seed={seed}
+              resetNonce={resetNonce}
               onTestInPiSearch={handleTestPatternInPi}
               onCompleteStep={() => markStepCompleted(3)}
             />
@@ -192,6 +292,7 @@ export default function App() {
               patternLength={probConfig.patternLength}
               sequenceLength={probConfig.sequenceLength}
               simulations={probConfig.simulations}
+              runNumber={probConfig.runNumber}
               onChangeConfig={setProbConfig}
               onCompleteStep={() => markStepCompleted(4)}
             />
@@ -228,12 +329,12 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-800/80 bg-[#0B1120] py-6 px-4 sm:px-6">
-        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
+      <footer className="border-t border-slate-800/80 bg-[#0B1120] py-5 px-4 sm:px-6">
+        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-300">
           <p>
-            آزمایشگاه آموزشی عدد پی، الگوها، احتمال و بی‌نهایت — تمام محاسبات، داده‌های پی و شبیه‌سازی‌های بذرمحور به‌صورت کاملاً محلی در مرورگر شما اجرا می‌شوند.
+            آزمایشگاه آموزشی عدد پی، الگوها، احتمال و بی‌نهایت — تمام محاسبات به‌صورت کاملاً محلی در مرورگر شما اجرا می‌شوند.
           </p>
-          <span className="shrink-0 text-slate-500">
+          <span className="shrink-0 text-slate-300">
             بدون سرور · بدون ارسال داده شخصی
           </span>
         </div>

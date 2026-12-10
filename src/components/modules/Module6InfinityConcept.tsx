@@ -4,6 +4,7 @@ import { createPrng } from '../../lib/prng';
 import { findAllMatchIndices } from '../../lib/piSearch';
 import { formatFaNumber } from '../../lib/persianFormat';
 import { DigitHighlighter } from '../DigitHighlighter';
+import { LearnMore } from '../LearnMore';
 
 interface Module6InfinityConceptProps {
   seed: string;
@@ -19,10 +20,6 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
   const [currentLength, setCurrentLength] = useState<number>(100);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [customPattern, setCustomPattern] = useState<string>('');
-
-  useEffect(() => {
-    onCompleteStep();
-  }, [onCompleteStep]);
 
   const seededPattern = useMemo(() => {
     const rng = createPrng(seed, 'module6-target-4');
@@ -70,7 +67,6 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
     [visibleStream, activePattern]
   );
 
-  // Show tail window around the latest portion or around first match
   const previewWindowStart = Math.max(0, visibleStream.length - 420);
   const previewSlice = visibleStream.slice(previewWindowStart);
   const previewMatches = matches
@@ -78,49 +74,23 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
     .map((idx) => idx - previewWindowStart);
 
   return (
-    <div className="space-y-7">
-      <div className="space-y-3">
-        <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
-          <span className="text-sky-400 font-medium">بخش ششم</span>
-          <span aria-hidden="true">·</span>
-          <span>متناهی در برابر نامتناهی و مرز دقت علمی درباره پی</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          مفهوم بی‌نهایت: چرا کتابِ بی‌انتها با هر کتاب معمولی فرق دارد؟
+    <div className="space-y-5">
+      {/* 1. Short question */}
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-sky-300">بخش ۶ از ۸ · متناهی در برابر نامتناهی</div>
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
+          فرق یک کتاب بسیار بزرگ با دنباله‌ای که هیچ‌وقت تمام نمی‌شود چیست؟
         </h1>
-        <p className="text-slate-300 text-base leading-relaxed max-w-3xl">
-          یک کتاب معمولی هر چقدر هم قطور باشد، صفحه آخر دارد. اما یک دنباله نامتناهی هیچ رقم پایانی ندارد. بیایید ببینیم چه اتفاقی می‌افتد وقتی یک دنباله تصادفیِ در حال رشد متوقف نمی‌شود، و چرا نباید این نتیجه را بدون اثبات به عدد پی تعمیم دهیم.
+        <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
+          دکمه «ادامه یافتن دنباله» را بزنید تا ببینید با رشد دنباله چطور رخدادهای تازه پدیدار می‌شوند.
         </p>
       </div>
 
-      {/* Analogy pair */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-5 space-y-2">
-          <div className="flex items-center gap-2 text-sky-300 font-semibold text-sm">
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>دنباله متناهی (مثل یک کتاب دارای صفحه آخر)</span>
-          </div>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            حتی اگر ۱ میلیون یا ۱ میلیارد رقم تصادفی تولید کنیم، هنوز یک «برش متناهی» داریم. ممکن است یک الگوی دلخواه با احتمال بالا دیده شود، اما هیچ قانون ریاضی نمی‌گوید در این نمونه محدود <em>حتماً</em> وجود دارد.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-indigo-500/35 bg-[#111A2E] p-5 space-y-2">
-          <div className="flex items-center gap-2 text-indigo-300 font-semibold text-sm">
-            <InfinityIcon className="h-4 w-4" aria-hidden="true" />
-            <span>دنباله نامتناهی تصادفی مستقل و یکنواخت</span>
-          </div>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            در مدل ریاضیِ یک دنباله بی‌نهایت از ارقام تصادفی مستقل، هر الگوی متناهی <strong className="text-slate-100">«تقریباً به‌طور قطع» (Almost Surely)</strong> ظاهر می‌شود؛ یعنی احتمال رخ دادن آن در کل بی‌نهایت برابر ۱ است.
-          </p>
-        </div>
-      </div>
-
-      {/* Interactive Extending Stream */}
-      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-5 space-y-4">
+      {/* 2. Main interaction */}
+      <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="m6-pattern" className="text-xs text-slate-300">
+            <label htmlFor="m6-pattern" className="text-xs font-medium text-slate-200">
               الگوی هدف (۲ تا ۵ رقم):
             </label>
             <input
@@ -129,11 +99,15 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
               dir="ltr"
               maxLength={5}
               value={customPattern || seededPattern}
-              onChange={(e) => setCustomPattern(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-28 rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-1.5 text-sm font-mono text-amber-300 min-h-[38px]"
+              onChange={(e) => {
+                setCustomPattern(e.target.value.replace(/[^0-9]/g, ''));
+                onCompleteStep();
+              }}
+              className="w-28 rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm font-mono text-amber-300 min-h-[40px]"
             />
-            <span className="text-xs text-slate-400 tabular-nums">
-              طول فعلی دنباله: <strong className="text-sky-300">{formatFaNumber(currentLength)}</strong> از {formatFaNumber(MAX_STREAM_LENGTH)} رقم
+            <span className="text-xs text-slate-200">
+              طول فعلی: <strong className="text-sky-300">{formatFaNumber(currentLength)}</strong> از{' '}
+              {formatFaNumber(MAX_STREAM_LENGTH)} رقم
             </span>
           </div>
 
@@ -143,17 +117,18 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
               onClick={() => {
                 if (currentLength >= MAX_STREAM_LENGTH) setCurrentLength(100);
                 setIsPlaying((p) => !p);
+                onCompleteStep();
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500 transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-indigo-500 transition-colors min-h-[42px]"
             >
               {isPlaying ? (
                 <>
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Pause className="h-4 w-4" aria-hidden="true" />
                   <span>توقف</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Play className="h-4 w-4" aria-hidden="true" />
                   <span>ادامه یافتن دنباله</span>
                 </>
               )}
@@ -164,11 +139,12 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
               onClick={() => {
                 setIsPlaying(false);
                 setCurrentLength((c) => Math.min(MAX_STREAM_LENGTH, c + 250));
+                onCompleteStep();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs sm:text-sm font-medium text-slate-100 hover:bg-slate-700 transition-colors min-h-[42px]"
             >
-              <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>+۲۵۰ رقم</span>
+              <StepForward className="h-4 w-4" aria-hidden="true" />
+              <span>+{formatFaNumber(250)} رقم</span>
             </button>
 
             <button
@@ -176,29 +152,29 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
               onClick={() => {
                 setIsPlaying(false);
                 setCurrentLength(100);
+                onCompleteStep();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-transparent px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 transition-colors min-h-[42px]"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>از ۱۰۰ رقم</span>
             </button>
           </div>
         </div>
 
-        {/* Status Bar */}
-        <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           {matches.length > 0 ? (
             <span className="text-emerald-300 font-medium">
-              الگوی <span dir="ltr" className="font-mono text-slate-100">{activePattern}</span> تا این طول{' '}
-              <strong>{formatFaNumber(matches.length)} بار</strong> ظاهر شده است (نخستین بار در رقم{' '}
-              <strong className="tabular-nums">{formatFaNumber(matches[0] + 1)}</strong>).
+              الگوی <span dir="ltr" className="font-mono text-slate-50">{activePattern}</span> تا این طول{' '}
+              <strong>{formatFaNumber(matches.length)} بار</strong> دیده شد (نخستین بار در رقم{' '}
+              <strong>{formatFaNumber(matches[0] + 1)}</strong>).
             </span>
           ) : (
             <span className="text-amber-300 font-medium">
-              تا رقم {formatFaNumber(currentLength)} هنوز ظاهر نشده است؛ طول دنباله را افزایش دهید.
+              تا رقم {formatFaNumber(currentLength)} هنوز دیده نشده است؛ طول دنباله را زیاد کنید.
             </span>
           )}
-          <span className="text-slate-500">نمایش آخرین بخش دنباله در حال گسترش</span>
+          <span className="text-xs text-slate-300">نمایش بخش انتهایی دنباله</span>
         </div>
 
         <DigitHighlighter
@@ -210,25 +186,46 @@ export const Module6InfinityConcept: React.FC<Module6InfinityConceptProps> = ({
         />
       </div>
 
-      {/* Crucial Scientific Distinction about Pi */}
-      <div className="rounded-xl border border-amber-500/35 bg-[#111A2E] p-5 space-y-3">
-        <h2 className="text-base font-semibold text-amber-200">
-          مرز دقت علمی: آیا می‌توان نتیجه «دنباله تصادفی نامتناهی» را به عدد پی منتقل کرد؟
-        </h2>
-        <div className="space-y-2 text-sm text-slate-300 leading-relaxed">
-          <p>
-            <strong className="text-slate-100">خیر، نه به‌صورت اثبات‌شده.</strong> دو حقیقت ریاضی را باید از هم جدا کرد:
-          </p>
-          <ul className="list-disc pr-5 space-y-1.5 text-slate-300">
-            <li>
-              <strong className="text-slate-100">آنچه ثابت شده است:</strong> عدد پی گنگ است؛ بنابراین دنباله اعشاری آن هرگز تمام نمی‌شود و هرگز وارد دوره تکراری ثابت نمی‌شود.
-            </li>
-            <li>
-              <strong className="text-slate-100">آنچه هنوز ثابت نشده است:</strong> ریاضی‌دانان هنوز اثبات نکرده‌اند که عدد پی یک «عدد نرمال» (Normal Number) است — یعنی عددی که در آن همه ارقام و بلوک‌های عددی در بلندمدت با فراوانی برابر ظاهر شوند. بنابراین، برخلاف مدل دنباله تصادفی نامتناهی، <strong className="text-slate-100">هنوز اثبات ریاضی نداریم که هر تاریخ تولد یا هر دنباله متناهی دلخواه حتماً در پی ظاهر می‌شود</strong> (هرچند در میلیاردها رقم بررسی‌شده تا امروز رفتاری شبیه اعداد نرمال نشان داده است).
-            </li>
-          </ul>
-        </div>
+      {/* 3. One takeaway sentence */}
+      <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-sm text-slate-100 leading-relaxed">
+        <strong className="text-sky-300">نکته کلیدی: </strong>
+        در یک دنباله تصادفی بی‌نهایت، هر الگوی متناهی تقریباً به‌طور قطع دیده می‌شود؛ اما درباره عدد پی هنوز این موضوع اثبات نشده است.
       </div>
+
+      {/* 4. Learn more */}
+      <LearnMore title="بیشتر بدانید: تفاوت علمی دنباله تصادفی و عدد پی">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
+            <div className="flex items-center gap-2 text-sky-300 font-semibold text-sm">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>دنباله متناهی (دارای پایان)</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              حتی یک میلیون رقم تصادفی هم هنوز محدود است؛ احتمال دیدن الگو می‌تواند بالا باشد، اما قطعیت ندارد.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-4 space-y-1.5">
+            <div className="flex items-center gap-2 text-indigo-300 font-semibold text-sm">
+              <InfinityIcon className="h-4 w-4" aria-hidden="true" />
+              <span>دنباله نامتناهی تصادفی مستقل</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              در مدل ریاضیِ یک دنباله بی‌نهایت از ارقام تصادفی مستقل، هر الگوی متناهی «تقریباً به‌طور قطع» (با احتمال ۱) ظاهر می‌شود.
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-4 space-y-2 text-xs sm:text-sm text-slate-200">
+          <div className="font-semibold text-amber-200">مرز دقت علمی درباره عدد پی:</div>
+          <p>
+            <strong className="text-slate-50">آنچه ثابت شده:</strong> عدد پی گنگ است؛ ارقامش بی‌انتها و بدون تکرار دوره‌ای هستند.
+          </p>
+          <p>
+            <strong className="text-slate-50">آنچه هنوز ثابت نشده:</strong> هنوز اثبات نشده که عدد پی یک «عدد نرمال» است؛ بنابراین هنوز هیچ اثبات ریاضی نداریم که هر تاریخ تولد یا هر دنباله دلخواه حتماً درون پی وجود دارد.
+          </p>
+        </div>
+      </LearnMore>
     </div>
   );
 };
