@@ -137,7 +137,7 @@ export const DigitHighlighter: React.FC<DigitHighlighterProps> = ({
                     type="button"
                     disabled={clampedMatchPos <= 0}
                     onClick={() => setActiveMatchIdx((p) => Math.max(0, p - 1))}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40 transition-colors min-h-[36px]"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#111726] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] disabled:opacity-40 transition-colors min-h-[38px]"
                   >
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>تطابق قبلی</span>
@@ -148,7 +148,7 @@ export const DigitHighlighter: React.FC<DigitHighlighterProps> = ({
                     onClick={() =>
                       setActiveMatchIdx((p) => Math.min(matchIndices.length - 1, p + 1))
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-40 transition-colors min-h-[36px]"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#111726] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] disabled:opacity-40 transition-colors min-h-[38px]"
                   >
                     <span>تطابق بعدی</span>
                     <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -166,7 +166,7 @@ export const DigitHighlighter: React.FC<DigitHighlighterProps> = ({
 
       <div
         dir="ltr"
-        className="rounded-lg border border-slate-800 bg-[#080D1A] p-3 font-mono text-xs sm:text-sm leading-7 tracking-wider text-slate-200 break-all select-all"
+        className="rounded-lg border border-slate-800/80 bg-[#0A0E17] p-3 font-mono text-xs sm:text-sm leading-7 tracking-wider text-[#C7CDD8] break-all select-all"
       >
         {(startPosition1Based !== undefined || windowStart > 0) && (
           <span className="text-slate-400 mr-2 select-none text-xs">

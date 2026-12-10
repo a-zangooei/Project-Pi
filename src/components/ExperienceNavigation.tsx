@@ -191,10 +191,10 @@ export const ExperienceProgressBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Within-chapter scene dots when a chapter has multiple scenes */}
+        {/* Within-chapter scene indicator when a chapter has multiple scenes */}
         {chapterScenes.length > 1 && (
           <div
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1"
             aria-label="صحنه‌های این بخش"
           >
             {chapterScenes.map((sc) => {
@@ -206,15 +206,20 @@ export const ExperienceProgressBar: React.FC = () => {
                   type="button"
                   onClick={() => goToScene(sc.id)}
                   aria-label={sc.title}
+                  title={sc.title}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                    isActive
-                      ? 'w-6 bg-sky-400'
-                      : isDone
-                      ? 'w-2.5 bg-emerald-400/75 hover:bg-emerald-400'
-                      : 'w-2.5 bg-slate-700 hover:bg-slate-500'
-                  }`}
-                />
+                  className="group inline-flex items-center py-2 px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all ${
+                      isActive
+                        ? 'w-7 bg-sky-400'
+                        : isDone
+                        ? 'w-3 bg-emerald-400/80 group-hover:bg-emerald-300'
+                        : 'w-3 bg-slate-700 group-hover:bg-slate-500'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>

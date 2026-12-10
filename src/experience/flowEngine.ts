@@ -55,6 +55,7 @@ export function createInitialExperimentState(
     probConfig: overrides?.probConfig
       ? { ...overrides.probConfig }
       : { ...DEFAULT_PROB_CONFIG },
+    activeDigitPattern: overrides?.activeDigitPattern ?? '123',
     piSearchQuery: overrides?.piSearchQuery ?? DEFAULT_PI_QUERY,
     resetNonce: overrides?.resetNonce ?? 0,
   };

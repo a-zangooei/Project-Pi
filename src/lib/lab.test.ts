@@ -316,6 +316,12 @@ test('Coin toss streak probability & deterministic simulation accuracy', () => {
 
   assert.equal(run1a.primarySequence, run1b.primarySequence);
   assert.equal(run1a.successCount, run1b.successCount);
+  assert.deepEqual(run1a.trialOutcomes, run1b.trialOutcomes);
+  assert.equal(run1a.trialOutcomes?.length, 40);
+  assert.equal(
+    run1a.trialOutcomes?.filter(Boolean).length,
+    run1a.successCount
+  );
   assert.notEqual(run1a.primarySequence, run2.primarySequence);
 
   const curve = buildIndependentTrialsCurve(1 / 32, 200, 20);

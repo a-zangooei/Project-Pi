@@ -38,6 +38,21 @@ export function getBrowserStorage(): StorageAdapter | null {
   return null;
 }
 
+const LEGACY_SCENE_ID_MAP: Record<string, SceneId> = {
+  'ch1-coin-main': 'ch1-coin-prediction',
+  'ch2-digits-main': 'ch2-digits-windows',
+};
+
+function resolvePersistedSceneId(
+  rawId: string,
+  registry: SceneRegistry
+): SceneId | undefined {
+  if (registry.isValidSceneId(rawId)) return rawId;
+  const mapped = LEGACY_SCENE_ID_MAP[rawId];
+  if (mapped && registry.isValidSceneId(mapped)) return mapped;
+  return undefined;
+}
+
 export function loadPersistedProgress(
   storage: StorageAdapter | null = getBrowserStorage(),
   registry: SceneRegistry = defaultSceneRegistry
@@ -50,20 +65,25 @@ export function loadPersistedProgress(
       const parsed = JSON.parse(rawV3) as Partial<ProgressState>;
       if (parsed && typeof parsed === 'object') {
         const completedSceneIds = Array.isArray(parsed.completedSceneIds)
-          ? parsed.completedSceneIds.filter((id): id is SceneId => typeof id === 'string' && registry.isValidSceneId(id))
+          ? parsed.completedSceneIds
+              .filter((id): id is string => typeof id === 'string')
+              .map((id) => resolvePersistedSceneId(id, registry))
+              .filter((id): id is SceneId => Boolean(id))
           : [];
         const completedChapterIds = Array.isArray(parsed.completedChapterIds)
           ? parsed.completedChapterIds.filter(
               (id): id is ChapterId => typeof id === 'string' && Boolean(registry.getChapterById(id as ChapterId))
             )
           : [];
+        const resolvedLast =
+          typeof parsed.lastVisitedSceneId === 'string'
+            ? resolvePersistedSceneId(parsed.lastVisitedSceneId, registry)
+            : undefined;
         const lastVisitedSceneId =
-          typeof parsed.lastVisitedSceneId === 'string' && registry.isValidSceneId(parsed.lastVisitedSceneId)
-            ? parsed.lastVisitedSceneId
-            : registry.scenes[0]?.id ?? 'ch0-opening-main';
+          resolvedLast ?? registry.scenes[0]?.id ?? 'ch0-opening-main';
 
         return {
-          completedSceneIds,
+          completedSceneIds: Array.from(new Set(completedSceneIds)),
           completedChapterIds,
           lastVisitedSceneId,
           lastUpdatedAt: typeof parsed.lastUpdatedAt === 'number' ? parsed.lastUpdatedAt : 0,

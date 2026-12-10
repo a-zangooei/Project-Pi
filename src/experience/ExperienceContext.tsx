@@ -310,6 +310,21 @@ export const ExperienceProvider: React.FC<{
     }));
   }, []);
 
+  const setActiveDigitPattern = useCallback((pattern: string) => {
+    const cleaned = pattern.replace(/[^0-9]/g, '').slice(0, 6);
+    setState((prev) => ({
+      ...prev,
+      experiment: {
+        ...prev.experiment,
+        activeDigitPattern: cleaned,
+        probConfig:
+          cleaned.length >= 1
+            ? { ...prev.experiment.probConfig, patternLength: cleaned.length }
+            : prev.experiment.probConfig,
+      },
+    }));
+  }, []);
+
   const setPiSearchQuery = useCallback((query: string) => {
     setState((prev) => ({
       ...prev,
@@ -377,10 +392,18 @@ export const ExperienceProvider: React.FC<{
       setSeed,
       generateNewSeed,
       setProbConfig,
+      setActiveDigitPattern,
       setPiSearchQuery,
       investigatePatternInPi,
     }),
-    [setSeed, generateNewSeed, setProbConfig, setPiSearchQuery, investigatePatternInPi]
+    [
+      setSeed,
+      generateNewSeed,
+      setProbConfig,
+      setActiveDigitPattern,
+      setPiSearchQuery,
+      investigatePatternInPi,
+    ]
   );
 
   const value = useMemo<ExperienceContextValue>(

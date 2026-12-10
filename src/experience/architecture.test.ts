@@ -103,7 +103,23 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 7);
+  assert.equal(defaultSceneRegistry.scenes.length, 11);
+  assert.equal(
+    defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
+    'ch1-coin-prediction,ch1-coin-experiment,ch1-coin-scale'
+  );
+  assert.equal(
+    defaultSceneRegistry.getScenesForChapter('ch2-digits').map((s) => s.id).join(','),
+    'ch2-digits-windows,ch2-digits-scale,ch2-digits-overlap'
+  );
+  assert.equal(
+    defaultSceneRegistry.getFirstSceneOfStep(2)?.id,
+    'ch1-coin-prediction'
+  );
+  assert.equal(
+    defaultSceneRegistry.getFirstSceneOfStep(3)?.id,
+    'ch2-digits-windows'
+  );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(6)?.id,
     'ch5-pi-main'
@@ -237,13 +253,18 @@ test('Scene state isolation and restart behavior', () => {
 test('Progress persistence, legacy migration, and URL hydration precedence', () => {
   const storage = createMemoryStorage();
 
-  // Save and restore v3 progress
+  // Save and restore v3 progress with multi-scene Chapter 1 & 2 IDs
   savePersistedSeed('SEED-99', storage);
   savePersistedProgress(
     {
-      completedSceneIds: ['ch0-opening-main', 'ch1-coin-main'],
+      completedSceneIds: [
+        'ch0-opening-main',
+        'ch1-coin-prediction',
+        'ch1-coin-experiment',
+        'ch1-coin-scale',
+      ],
       completedChapterIds: ['ch0-opening', 'ch1-coin'],
-      lastVisitedSceneId: 'ch2-digits-main',
+      lastVisitedSceneId: 'ch2-digits-scale',
       lastUpdatedAt: 123456,
     },
     storage
@@ -251,14 +272,36 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
 
   const loaded = loadPersistedProgress(storage);
   assert.ok(loaded);
-  assert.equal(loaded.lastVisitedSceneId, 'ch2-digits-main');
-  assert.deepEqual(loaded.completedSceneIds, ['ch0-opening-main', 'ch1-coin-main']);
+  assert.equal(loaded.lastVisitedSceneId, 'ch2-digits-scale');
+  assert.deepEqual(loaded.completedSceneIds, [
+    'ch0-opening-main',
+    'ch1-coin-prediction',
+    'ch1-coin-experiment',
+    'ch1-coin-scale',
+  ]);
 
   // Without URL params, hydrates from saved session and flags resumedFromSavedProgress
   const resumed = hydrateInitialExperienceState('', storage);
   assert.equal(resumed.resumedFromSavedProgress, true);
-  assert.equal(resumed.state.navigation.currentSceneId, 'ch2-digits-main');
+  assert.equal(resumed.state.navigation.currentSceneId, 'ch2-digits-scale');
   assert.equal(resumed.state.experiment.seed, 'SEED-99');
+
+  // Legacy single-scene v3 IDs map cleanly to Phase 4 entry scenes
+  const legacySceneStorage = createMemoryStorage({
+    pi_lab_progress_v3: JSON.stringify({
+      completedSceneIds: ['ch0-opening-main', 'ch1-coin-main'],
+      completedChapterIds: ['ch0-opening', 'ch1-coin'],
+      lastVisitedSceneId: 'ch2-digits-main',
+      lastUpdatedAt: 555,
+    }),
+  });
+  const migratedScene = loadPersistedProgress(legacySceneStorage);
+  assert.ok(migratedScene);
+  assert.equal(migratedScene.lastVisitedSceneId, 'ch2-digits-windows');
+  assert.deepEqual(migratedScene.completedSceneIds, [
+    'ch0-opening-main',
+    'ch1-coin-prediction',
+  ]);
 
   // With explicit URL params, URL takes precedence over saved location/seed while keeping completed progress
   const fromUrl = hydrateInitialExperienceState('?seed=SHARE1&step=6&n=2000', storage);
@@ -340,4 +383,58 @@ test('Scene metadata supports Phase 2 presentation modes and contextual labels',
   assert.equal(splitScene?.presentation, 'split');
   assert.equal(splitScene?.continueLabel, 'ادامه آزمایش');
   assert.equal(splitScene?.backLabel, 'بازگشت');
+});
+
+test('Phase 4: Chapters 1 and 2 multi-scene flow, completion, state isolation, and reset', () => {
+  let state = createInitialEngineState(undefined, defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch0-opening-main');
+
+  // Ch0 -> Ch1 Scene 1 -> Scene 2 -> Scene 3 -> Ch2 Scene 1 -> Scene 2 -> Scene 3 -> Ch3
+  const expectedSequence = [
+    'ch1-coin-prediction',
+    'ch1-coin-experiment',
+    'ch1-coin-scale',
+    'ch2-digits-windows',
+    'ch2-digits-scale',
+    'ch2-digits-overlap',
+    'ch3-infinity-main',
+  ];
+
+  for (const expectedId of expectedSequence) {
+    state = transitionToNextScene(state, defaultSceneRegistry);
+    assert.equal(state.navigation.currentSceneId, expectedId);
+  }
+
+  // Backward transition from Ch3 lands on Ch2 final scene
+  state = transitionToPrevScene(state, defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch2-digits-overlap');
+
+  // Completing partial Chapter 1 scenes does NOT complete ch1-coin until all 3 are done
+  state = markSceneCompleted(state, 'ch1-coin-prediction', defaultSceneRegistry);
+  state = markSceneCompleted(state, 'ch1-coin-experiment', defaultSceneRegistry);
+  assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), false);
+
+  state = markSceneCompleted(state, 'ch1-coin-scale', defaultSceneRegistry);
+  assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), true);
+
+  // Restarting a Chapter 2 scene preserves Chapter 1 completion and other scene states
+  state = setIsolatedSceneState(
+    state,
+    'ch2-digits-windows',
+    { scannerPos: 8, tapeRun: 2 },
+    defaultSceneRegistry
+  );
+  state = setIsolatedSceneState(
+    state,
+    'ch2-digits-overlap',
+    { choice: '123', demoStep: 3 },
+    defaultSceneRegistry
+  );
+  state = restartScene(state, 'ch2-digits-overlap', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch2-digits-overlap'], undefined);
+  assert.deepEqual(state.sceneStates['ch2-digits-windows'], {
+    scannerPos: 8,
+    tapeRun: 2,
+  });
+  assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), true);
 });

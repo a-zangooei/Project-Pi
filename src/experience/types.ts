@@ -107,6 +107,7 @@ export type SceneStateStore = Record<SceneId, unknown>;
 export interface SharedExperimentState {
   seed: string;
   probConfig: ProbConfig;
+  activeDigitPattern?: string;
   piSearchQuery: string;
   resetNonce: number;
 }
@@ -122,6 +123,7 @@ export interface ExperienceExperimentActions {
   setSeed: (seed: string) => void;
   generateNewSeed: () => void;
   setProbConfig: (cfg: ProbConfig) => void;
+  setActiveDigitPattern: (pattern: string) => void;
   setPiSearchQuery: (query: string) => void;
   investigatePatternInPi: (pattern: string) => void;
 }

@@ -40,6 +40,7 @@ export interface CoinTossExperimentResult {
   primarySequence: string;
   primaryMatchIndices: number[];
   samples: CoinTossSample[];
+  trialOutcomes?: boolean[];
   summary: CoinTossSummary;
 }
 
@@ -174,6 +175,7 @@ export function runCoinTossExperiment(options: {
 
   let successCount = 0;
   const samples: CoinTossSample[] = [];
+  const trialOutcomes: boolean[] = [];
 
   for (let i = 0; i < safeTrials; i++) {
     let seq = '';
@@ -182,6 +184,7 @@ export function runCoinTossExperiment(options: {
     }
     const matchIndices = findAllMatchIndices(seq, target);
     const found = matchIndices.length > 0;
+    trialOutcomes.push(found);
     if (found) successCount += 1;
     if (i < 6) {
       samples.push({
@@ -204,6 +207,7 @@ export function runCoinTossExperiment(options: {
     primarySequence: samples[0]?.sequence ?? '',
     primaryMatchIndices: samples[0]?.matchIndices ?? [],
     samples,
+    trialOutcomes,
     summary: getCoinTossSummary(safeK, safeN),
   };
 }
