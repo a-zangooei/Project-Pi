@@ -273,6 +273,7 @@ export default function App() {
           {currentStep === 2 && (
             <Module2PiSearch
               query={piSearchQuery}
+              resetNonce={resetNonce}
               onChangeQuery={setPiSearchQuery}
               onGoToPatternBuilder={() => handleSelectStep(3)}
               onCompleteStep={() => markStepCompleted(2)}

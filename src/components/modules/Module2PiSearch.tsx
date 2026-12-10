@@ -1,17 +1,22 @@
-import React, { useMemo } from 'react';
-import { Search, CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search, CheckCircle2, AlertCircle, Info, HelpCircle, Sparkles } from 'lucide-react';
 import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT, PI_DATASET_SOURCE } from '../../data/piDigits';
-import { searchPiDigits } from '../../lib/piSearch';
-import { formatFaNumber } from '../../lib/persianFormat';
+import { findAllMatchIndices, searchPiDigits } from '../../lib/piSearch';
+import { getBirthdayOddsSummary } from '../../lib/piChallenge';
+import { formatFaNumber, formatPercentFa } from '../../lib/persianFormat';
 import { DigitHighlighter } from '../DigitHighlighter';
+import { PiDigitMapCanvas } from '../PiDigitMapCanvas';
 import { LearnMore } from '../LearnMore';
 
 interface Module2PiSearchProps {
   query: string;
+  resetNonce?: number;
   onChangeQuery: (newQuery: string) => void;
   onGoToPatternBuilder: () => void;
   onCompleteStep: () => void;
 }
+
+type BirthdayGuess = 'yes' | 'no' | 'skipped';
 
 const PRESET_PATTERNS = [
   { label: '1379', hint: 'سال شمسی' },
@@ -24,16 +29,40 @@ const PRESET_PATTERNS = [
 
 export const Module2PiSearch: React.FC<Module2PiSearchProps> = ({
   query,
+  resetNonce = 0,
   onChangeQuery,
   onGoToPatternBuilder,
   onCompleteStep,
 }) => {
+  const [guess, setGuess] = useState<BirthdayGuess | null>(null);
+  const [inspectedPosition, setInspectedPosition] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (resetNonce > 0) {
+      setGuess(null);
+      setInspectedPosition(null);
+    }
+  }, [resetNonce]);
+
   const result = useMemo(() => searchPiDigits(PI_DECIMAL_DIGITS, query, 22), [query]);
+  const allMatchIndices = useMemo(
+    () => (result.isValid && result.query ? findAllMatchIndices(PI_DECIMAL_DIGITS, result.query) : []),
+    [result.isValid, result.query]
+  );
+  const birthdayOdds = useMemo(() => getBirthdayOddsSummary(PI_DIGITS_COUNT), []);
 
   const handleQueryUpdate = (next: string) => {
+    setInspectedPosition(null);
     onChangeQuery(next);
     onCompleteStep();
   };
+
+  const handleGuess = (picked: BirthdayGuess) => {
+    setGuess(picked);
+    onCompleteStep();
+  };
+
+  const isRevealed = guess !== null;
 
   return (
     <div className="space-y-5">
@@ -46,11 +75,93 @@ export const Module2PiSearch: React.FC<Module2PiSearchProps> = ({
           آیا عدد مورد نظر شما در ۱۰۰٬۰۰۰ رقم نخست پی پیدا می‌شود؟
         </h1>
         <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-          یک عدد وارد کنید یا از نمونه‌های آماده بزنید تا مستقیماً در ارقام واقعی پی جستجو شود.
+          پیش از دیدن نتیجه حدس خود را ثبت کنید، سپس عدد دلخواه‌تان را در ارقام واقعی و نقشه تصویری پی بگردید.
         </p>
       </div>
 
-      {/* 2. Main interaction */}
+      {/* Guess First Gate */}
+      <section
+        aria-label="حدس پیش از جستجو"
+        className={`rounded-xl border p-4 sm:p-5 space-y-3.5 transition-colors ${
+          isRevealed
+            ? 'border-indigo-500/35 bg-[#121C33]'
+            : 'border-sky-400/50 bg-[#13203A]'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="h-5 w-5 text-sky-300 shrink-0" aria-hidden="true" />
+            <h2 className="text-sm sm:text-base font-bold text-slate-50">
+              فکر می‌کنی تاریخ تولدت در ۱۰۰٬۰۰۰ رقم اول پی هست؟
+            </h2>
+          </div>
+          {!isRevealed && (
+            <button
+              type="button"
+              onClick={() => handleGuess('skipped')}
+              className="text-xs text-slate-300 underline underline-offset-4 hover:text-sky-300 min-h-[32px]"
+            >
+              نمایش مستقیم نتیجه
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleGuess('yes')}
+            aria-pressed={guess === 'yes'}
+            className={`rounded-lg border px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors min-h-[44px] ${
+              guess === 'yes'
+                ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                : 'border-slate-700 bg-[#0B1120] text-slate-100 hover:border-sky-400/60'
+            }`}
+          >
+            آره، احتمالاً پیدا می‌شود
+          </button>
+          <button
+            type="button"
+            onClick={() => handleGuess('no')}
+            aria-pressed={guess === 'no'}
+            className={`rounded-lg border px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors min-h-[44px] ${
+              guess === 'no'
+                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100'
+                : 'border-slate-700 bg-[#0B1120] text-slate-100 hover:border-emerald-400/60'
+            }`}
+          >
+            نه، احتمالاً در این برش نیست
+          </button>
+        </div>
+
+        {isRevealed && (
+          <div
+            data-testid="birthday-guess-reveal"
+            className="rounded-lg border border-slate-700/80 bg-[#0B1120] p-3.5 space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed"
+          >
+            <div className="flex items-center gap-2 font-semibold text-sky-300">
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {guess === 'no'
+                  ? 'درست حدس زدید! برای اغلب تاریخ‌های تولد پاسخ «نه» است.'
+                  : guess === 'yes'
+                  ? 'بسیاری همین تصور را دارند، اما در ۱۰۰٬۰۰۰ رقم شانسش کمتر از حد انتظار است!'
+                  : 'پاسخ ریاضی و شانس واقعی در ۱۰۰٬۰۰۰ رقم اول:'}
+              </span>
+            </div>
+            <p>
+              یک تاریخ تولد <strong className="text-slate-50">۶ رقمی</strong> (مثل{' '}
+              <span dir="ltr" className="font-mono text-sky-300">800102</span>) یک میلیون حالت ممکن دارد؛ پس در ۱۰۰٬۰۰۰ رقم نخست پی، احتمال پیدا شدنش حدود{' '}
+              <strong className="text-emerald-300">{formatPercentFa(birthdayOdds.prob6DigitIn100k, 1)}</strong>{' '}
+              (حدود ۱ نفر از هر ۱۰ نفر) است. اگر قالب <strong className="text-slate-50">۸ رقمی</strong> کامل (مثل{' '}
+              <span dir="ltr" className="font-mono text-amber-300">13800102</span>) را بجویید، این شانس به حدود{' '}
+              <strong className="text-amber-300">{formatPercentFa(birthdayOdds.prob8DigitIn100k, 2)}</strong>{' '}
+              (۱ نفر از هر ۱٬۰۰۰ نفر) سقوط می‌کند!
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* 2. Search Controls */}
       <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1 space-y-1.5">
@@ -93,7 +204,10 @@ export const Module2PiSearch: React.FC<Module2PiSearchProps> = ({
               <button
                 key={preset.label}
                 type="button"
-                onClick={() => handleQueryUpdate(preset.label)}
+                onClick={() => {
+                  if (!isRevealed) setGuess('skipped');
+                  handleQueryUpdate(preset.label);
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
                   active
                     ? 'border-sky-400 bg-sky-500/20 text-sky-100'
@@ -110,84 +224,113 @@ export const Module2PiSearch: React.FC<Module2PiSearchProps> = ({
         </div>
       </div>
 
-      {/* Results */}
-      {!result.isValid ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-center gap-3 text-sm text-amber-200"
-        >
-          <AlertCircle className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
-          <span>{result.validationError}</span>
-        </div>
-      ) : result.found && result.context ? (
-        <div className="rounded-xl border border-emerald-500/35 bg-[#111A2E] p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" aria-hidden="true" />
-              <h2 className="text-sm sm:text-base font-semibold text-emerald-300">
-                الگوی{' '}
-                <span dir="ltr" className="font-mono text-slate-50 mx-1">
-                  {result.query}
-                </span>{' '}
-                پیدا شد
-              </h2>
-            </div>
-            <span className="text-xs text-slate-300">
-              در {formatFaNumber(result.searchedDigitsCount)} رقم نخست پی
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
-              <div className="text-xs text-slate-300">نخستین جایگاه</div>
-              <div className="text-lg font-bold text-sky-300">
-                رقم {formatFaNumber(result.firstPosition1Based!)}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
-              <div className="text-xs text-slate-300">تعداد تکرار</div>
-              <div className="text-lg font-bold text-indigo-300">
-                {formatFaNumber(result.totalOccurrences)} بار
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
-              <div className="text-xs text-slate-300">طول الگو</div>
-              <div className="text-lg font-bold text-slate-100">
-                {formatFaNumber(result.query.length)} رقم
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-xs text-slate-200">
-              نمایش ارقام پیرامون نخستین رخداد (از موقعیت {formatFaNumber(result.context.startPosition1Based)}):
-            </div>
-            <DigitHighlighter
-              digits={`${result.context.before}${result.context.match}${result.context.after}`}
-              pattern={result.query}
-              matchIndices={[result.context.before.length]}
-              startPosition1Based={result.context.startPosition1Based}
-            />
-          </div>
+      {/* Results & Pi Map (revealed after guess or search action) */}
+      {!isRevealed ? (
+        <div className="rounded-xl border border-dashed border-slate-700 bg-[#111A2E]/60 p-5 text-center space-y-2">
+          <p className="text-sm text-slate-200">
+            برای دیدن نتیجه جستجوی الگوی{' '}
+            <span dir="ltr" className="font-mono font-semibold text-sky-300 mx-1">
+              {result.query || query}
+            </span>{' '}
+            و نقشه ۱۰۰٬۰۰۰ رقمی پی، ابتدا یکی از گزینه‌های حدس بالا را بزنید.
+          </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-amber-500/35 bg-[#111A2E] p-4 sm:p-5 flex items-start gap-3">
-          <Info className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1.5">
-            <h2 className="text-sm sm:text-base font-semibold text-amber-200">
-              الگوی{' '}
-              <span dir="ltr" className="font-mono text-slate-50 mx-1">
-                {result.query}
-              </span>{' '}
-              در {formatFaNumber(result.searchedDigitsCount)} رقم نخست پیدا نشد
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              پیدا نشدن یک الگوی ۶ یا ۸ رقمی در ۱۰۰٬۰۰۰ رقم نخست کاملاً طبیعی است؛ بخش محدودی از عدد پی را گشته‌ایم.
-            </p>
-          </div>
-        </div>
+        <>
+          {!result.isValid ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-center gap-3 text-sm text-amber-200"
+            >
+              <AlertCircle className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+              <span>{result.validationError}</span>
+            </div>
+          ) : result.found && result.context ? (
+            <div className="rounded-xl border border-emerald-500/35 bg-[#111A2E] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" aria-hidden="true" />
+                  <h2 className="text-sm sm:text-base font-semibold text-emerald-300">
+                    الگوی{' '}
+                    <span dir="ltr" className="font-mono text-slate-50 mx-1">
+                      {result.query}
+                    </span>{' '}
+                    پیدا شد
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-300">
+                  در {formatFaNumber(result.searchedDigitsCount)} رقم نخست پی
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
+                  <div className="text-xs text-slate-300">نخستین جایگاه</div>
+                  <div className="text-lg font-bold text-sky-300">
+                    رقم {formatFaNumber(result.firstPosition1Based!)}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
+                  <div className="text-xs text-slate-300">تعداد تکرار</div>
+                  <div className="text-lg font-bold text-indigo-300">
+                    {formatFaNumber(result.totalOccurrences)} بار
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-800 bg-[#0B1120] p-3.5 space-y-1">
+                  <div className="text-xs text-slate-300">طول الگو</div>
+                  <div className="text-lg font-bold text-slate-100">
+                    {formatFaNumber(result.query.length)} رقم
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs text-slate-200">
+                  نمایش ارقام پیرامون نخستین رخداد (از موقعیت {formatFaNumber(result.context.startPosition1Based)}):
+                </div>
+                <DigitHighlighter
+                  digits={`${result.context.before}${result.context.match}${result.context.after}`}
+                  pattern={result.query}
+                  matchIndices={[result.context.before.length]}
+                  startPosition1Based={result.context.startPosition1Based}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-amber-500/35 bg-[#111A2E] p-4 sm:p-5 flex items-start gap-3">
+              <Info className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1.5">
+                <h2 className="text-sm sm:text-base font-semibold text-amber-200">
+                  الگوی{' '}
+                  <span dir="ltr" className="font-mono text-slate-50 mx-1">
+                    {result.query}
+                  </span>{' '}
+                  در {formatFaNumber(result.searchedDigitsCount)} رقم نخست پیدا نشد
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  پیدا نشدن یک الگوی ۶ یا ۸ رقمی در ۱۰۰٬۰۰۰ رقم نخست کاملاً طبیعی است؛ بخش محدودی از عدد پی را گشته‌ایم.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 100,000-Digit Colored Pi Map */}
+          <PiDigitMapCanvas
+            query={result.isValid ? result.query : ''}
+            matchIndices={allMatchIndices}
+            onInspectPosition={(pos) => {
+              setInspectedPosition(pos);
+              onCompleteStep();
+            }}
+          />
+          {inspectedPosition !== null && (
+            <div className="text-xs text-slate-300 text-center">
+              برای بررسی دقیق‌تر روی هر بخش از نقشه پی کلیک کنید (موقعیت فعلی: رقم {formatFaNumber(inspectedPosition)}).
+            </div>
+          )}
+        </>
       )}
 
       {/* 3. One takeaway sentence */}

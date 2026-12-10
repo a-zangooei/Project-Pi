@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, HelpCircle, RotateCcw, Award } from 'lucide-react';
 import { createPrng, shuffleDeterministic } from '../../lib/prng';
 import { formatFaNumber } from '../../lib/persianFormat';
+import { PiOrRandomGame } from '../PiOrRandomGame';
 import { LearnMore } from '../LearnMore';
 
 type StatementAnswer = 'correct' | 'incorrect' | 'unproven';
@@ -120,6 +121,9 @@ export const Module8FinalChallenge: React.FC<Module8FinalChallengeProps> = ({
           برای هر جمله یکی از سه گزینه را انتخاب کنید تا جمع‌بندی آزمایشگاه تکمیل شود.
         </p>
       </div>
+
+      {/* "Pi or Random?" Interactive Game */}
+      <PiOrRandomGame seed={seed} onCompleteStep={onCompleteStep} />
 
       {/* Progress summary bar */}
       <div className="rounded-xl border border-slate-800 bg-[#111A2E] p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">

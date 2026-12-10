@@ -7,6 +7,7 @@ import {
 } from '../../lib/probability';
 import { formatFaNumber, formatPercentFa, formatScientificProbability } from '../../lib/persianFormat';
 import { DigitHighlighter } from '../DigitHighlighter';
+import { OverlapPuzzleCard } from '../OverlapPuzzleCard';
 import { LearnMore } from '../LearnMore';
 
 interface Module4ProbabilityLabProps {
@@ -412,6 +413,21 @@ export const Module4ProbabilityLab: React.FC<Module4ProbabilityLabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 111 vs 123 Overlap Puzzle */}
+      <OverlapPuzzleCard
+        onCompleteStep={onCompleteStep}
+        onTryPatternInLab={(pat) => {
+          setCustomPattern(pat);
+          onCompleteStep();
+          onChangeConfig({
+            patternLength: pat.length,
+            sequenceLength: 1000,
+            simulations,
+            runNumber,
+          });
+        }}
+      />
 
       {/* 3. One takeaway sentence */}
       <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-3 text-sm text-slate-100 leading-relaxed">

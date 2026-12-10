@@ -18,6 +18,13 @@ import {
   runMultiPatternExperiment,
 } from './patterns';
 import { formatFaNumber, formatPercentFa, formatScientificProbability } from './persianFormat';
+import {
+  digitIndexToMapCell,
+  generatePiOrRandomRounds,
+  get111Vs123PuzzleStats,
+  getBirthdayOddsSummary,
+  mapCellToDigitIndex,
+} from './piChallenge';
 import { buildShareableUrl, parseLabUrlParams } from './urlState';
 
 test('PRNG reproducibility: same seed yields identical sequence across instances', () => {
@@ -239,4 +246,43 @@ test('Persian prose number and probability formatting uses Persian digits', () =
   assert.equal(formatFaNumber(28180), '۲۸٬۱۸۰');
   const tiny = formatScientificProbability(0.0001);
   assert.match(tiny, /۱ در ۱۰٬۰۰۰/);
+});
+
+test('Phase 4: birthday odds and 111 vs 123 overlap math match expected probabilities', () => {
+  const odds = getBirthdayOddsSummary(PI_DIGITS_COUNT);
+  assert.ok(odds.prob6DigitIn100k > 0.09 && odds.prob6DigitIn100k < 0.10);
+  assert.ok(odds.prob8DigitIn100k > 0.0009 && odds.prob8DigitIn100k < 0.0011);
+
+  const puzzle = get111Vs123PuzzleStats(1000);
+  assert.ok(Math.abs(puzzle.prob123 - 0.6323) < 0.002);
+  assert.ok(Math.abs(puzzle.prob111 - 0.5939) < 0.002);
+  assert.ok(puzzle.prob123 > puzzle.prob111);
+});
+
+test('Phase 4: Pi-or-Random rounds are deterministic per seed and contain genuine Pi slices', () => {
+  const rounds1 = generatePiOrRandomRounds('PI2026', PI_DECIMAL_DIGITS, 5, 42);
+  const rounds2 = generatePiOrRandomRounds('PI2026', PI_DECIMAL_DIGITS, 5, 42);
+  assert.deepEqual(rounds1, rounds2);
+  assert.equal(rounds1.length, 5);
+
+  for (const r of rounds1) {
+    assert.equal(r.optionA.length, 42);
+    assert.equal(r.optionB.length, 42);
+    assert.notEqual(r.optionA, r.optionB);
+    assert.ok(r.piStartPosition1Based > 30);
+    const piSlice = r.piOption === 'A' ? r.optionA : r.optionB;
+    const expected = PI_DECIMAL_DIGITS.slice(
+      r.piStartPosition1Based - 1,
+      r.piStartPosition1Based - 1 + 42
+    );
+    assert.equal(piSlice, expected);
+  }
+});
+
+test('Phase 4: 100k Pi digit map coordinate conversions round-trip accurately', () => {
+  assert.deepEqual(digitIndexToMapCell(0, 400), { col: 0, row: 0 });
+  assert.deepEqual(digitIndexToMapCell(28179, 400), { col: 179, row: 70 });
+  assert.equal(mapCellToDigitIndex(179, 70, 400, 100000), 28179);
+  assert.equal(mapCellToDigitIndex(-1, 0, 400, 100000), null);
+  assert.equal(mapCellToDigitIndex(0, 250, 400, 100000), null);
 });
