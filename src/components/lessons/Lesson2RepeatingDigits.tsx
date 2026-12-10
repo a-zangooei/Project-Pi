@@ -1,10 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Play, Dice5 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Play, RefreshCw, Eye } from 'lucide-react';
 import { createPrng } from '../../lib/prng';
-import {
-  buildSmoothLogProbabilityCurve,
-  runSeededSimulations,
-} from '../../lib/probability';
+import { runSeededSimulations } from '../../lib/probability';
 import { formatFaNumber, formatPercentFa, formatScientificProbability } from '../../lib/persianFormat';
 import { DigitHighlighter } from '../DigitHighlighter';
 import { OverlapPuzzleCard } from '../OverlapPuzzleCard';
@@ -26,9 +23,9 @@ interface Lesson2RepeatingDigitsProps {
 }
 
 const DIGIT_PRESETS = [
-  { label: '123', hint: 'ساده ۳ رقمی' },
-  { label: '777', hint: 'سه‌رقمی تکراری' },
-  { label: '2026', hint: 'الگوی ۴ رقمی' },
+  { label: '123', hint: '۳ رقمی' },
+  { label: '777', hint: 'سه‌تایی مشابه' },
+  { label: '2026', hint: '۴ رقمی' },
 ];
 
 export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
@@ -40,19 +37,22 @@ export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
   onChangeConfig,
   onCompleteStep,
 }) => {
-  const [customPattern, setCustomPattern] = useState<string>('');
+  const [customPattern, setCustomPattern] = useState<string>('123');
   const [selectedSampleIdx, setSelectedSampleIdx] = useState<number>(0);
+  // Visual scanner over first 36 digits of active sample
+  const [scannerPos, setScannerPos] = useState<number>(0);
+  const [isScanning, setIsScanning] = useState<boolean>(false);
 
-  const seededDefaultPattern = useMemo(() => {
+  const seededFallback = useMemo(() => {
     const rng = createPrng(seed, `lesson2-target:k=${patternLength}`);
     return rng.nextDigits(patternLength);
   }, [seed, patternLength]);
 
   const activePattern = useMemo(() => {
     const cleaned = customPattern.replace(/[^0-9]/g, '');
-    if (cleaned.length === patternLength) return cleaned;
-    return seededDefaultPattern;
-  }, [customPattern, patternLength, seededDefaultPattern]);
+    if (cleaned.length >= 1 && cleaned.length <= 6) return cleaned;
+    return seededFallback;
+  }, [customPattern, seededFallback]);
 
   const simulation = useMemo(() => {
     return runSeededSimulations({
@@ -62,46 +62,51 @@ export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
       numSimulations: simulations,
       runNumber,
       streamName: 'probability-lab',
-      maxInspectableSamples: 8,
+      maxInspectableSamples: 6,
     });
   }, [seed, activePattern, sequenceLength, simulations, runNumber]);
-
-  const curve = useMemo(
-    () => buildSmoothLogProbabilityCurve(activePattern, 10, 10000, 48, [sequenceLength]),
-    [activePattern, sequenceLength]
-  );
 
   const selectedSample =
     simulation.samples[Math.min(selectedSampleIdx, Math.max(0, simulation.samples.length - 1))];
   const summary = simulation.probabilitySummary;
 
-  const chartW = 380;
-  const chartH = 215;
-  const padL = 52;
-  const padR = 22;
-  const padT = 18;
-  const padB = 38;
-  const plotW = chartW - padL - padR;
-  const plotH = chartH - padT - padB;
+  // Scanner tape uses first 36 digits of selected sample
+  const scannerTape = (selectedSample?.digits ?? '').slice(0, 36);
+  const k = activePattern.length;
+  const maxScannerPos = Math.max(0, scannerTape.length - k);
 
-  const logMin = Math.log10(10);
-  const logMax = Math.log10(10000);
-  const xForLen = (len: number) =>
-    padL + ((Math.log10(Math.max(10, Math.min(10000, len))) - logMin) / (logMax - logMin)) * plotW;
-  const yForProb = (p: number) => padT + (1 - Math.max(0, Math.min(1, p))) * plotH;
+  useEffect(() => {
+    setScannerPos(0);
+    setIsScanning(false);
+  }, [activePattern, sequenceLength, runNumber, selectedSampleIdx]);
 
-  const pathD = curve
-    .map(
-      (pt, i) =>
-        `${i === 0 ? 'M' : 'L'} ${xForLen(pt.sequenceLength).toFixed(1)} ${yForProb(pt.exactProbability).toFixed(1)}`
-    )
-    .join(' ');
+  useEffect(() => {
+    if (!isScanning) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setScannerPos(maxScannerPos);
+      setIsScanning(false);
+      return;
+    }
 
-  const currentX = xForLen(sequenceLength);
-  const currentTheoryY = yForProb(summary.exactSequenceProbability);
-  const currentObservedY = yForProb(simulation.observedFrequency);
+    const timer = window.setInterval(() => {
+      setScannerPos((prev) => {
+        if (prev >= maxScannerPos) {
+          setIsScanning(false);
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, 180);
+    return () => window.clearInterval(timer);
+  }, [isScanning, maxScannerPos]);
 
-  const applyPreset = (pat: string) => {
+  const currentWindowSlice = scannerTape.slice(scannerPos, scannerPos + k);
+  const isCurrentWindowMatch = currentWindowSlice === activePattern;
+
+  const choosePreset = (pat: string) => {
     setCustomPattern(pat);
     onCompleteStep();
     onChangeConfig({
@@ -113,343 +118,245 @@ export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
   };
 
   return (
-    <article className="space-y-6">
+    <article className="space-y-7">
       <header className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          وقتی به‌جای سکه، دنباله ارقام را تکرار می‌کنیم چه عوض می‌شود؟
+          تکرار آزمایش و پنجره‌های لغزان روی ارقام تصادفی
         </h1>
         <p className="text-base text-slate-200 leading-relaxed">
-          حالا جای «شیر و خط»، هر بار یکی از ده رقم ۰ تا ۹ را به‌تصادف انتخاب می‌کنیم. یک الگوی عددی بردارید و ببینید با تغییر طول رشته و تکرار آزمایش‌ها، چقدر اختلاف بین دو اجرای مستقل می‌افتد.
+          جای سکه، از هر جایگاهِ دنباله یکی از ده رقم ۰ تا ۹ بیرون می‌آید. یک عدد کوتاه انتخاب کن و ببین جستجوگر چطور ده‌تا ده‌تا و صدتا صدتا میان رقم‌ها سرک می‌کشد.
         </p>
       </header>
 
-      {/* Main controls & live chart */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-4">
+      {/* Visual Choice & Animated Window Scanner */}
+      <section className="rounded-2xl border border-slate-800 bg-[#080D1A] p-4 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-slate-300">الگوهای آماده:</span>
-            <div className="flex flex-wrap gap-2">
+            <span className="block text-xs font-medium text-slate-300">چه عددی را جستجو کنیم؟</span>
+            <div className="flex flex-wrap items-center gap-2">
               {DIGIT_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
-                  onClick={() => applyPreset(preset.label)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs transition-colors min-h-[38px] ${
+                  onClick={() => choosePreset(preset.label)}
+                  className={`rounded-xl border px-3 py-2 text-xs transition-colors min-h-[40px] ${
                     activePattern === preset.label
                       ? 'border-sky-400 bg-sky-500/20 text-white'
-                      : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
+                      : 'border-slate-700 bg-[#10182B] text-slate-200 hover:border-slate-500'
                   }`}
                 >
-                  <span dir="ltr" className="font-mono font-semibold text-sky-300 ml-1">
-                    {preset.label}
-                  </span>
+                  <span dir="ltr" className="font-mono font-bold text-sky-300 ml-1">{preset.label}</span>
                   <span className="text-slate-300">({preset.hint})</span>
                 </button>
               ))}
+              <input
+                aria-label="الگوی دلخواه ۱ تا ۶ رقمی"
+                type="text"
+                dir="ltr"
+                maxLength={6}
+                value={customPattern}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  setCustomPattern(val);
+                  onCompleteStep();
+                  if (val.length >= 1) {
+                    onChangeConfig({
+                      patternLength: Math.min(6, val.length),
+                      sequenceLength,
+                      simulations,
+                      runNumber,
+                    });
+                  }
+                }}
+                placeholder="دلخواه..."
+                className="w-28 rounded-xl border border-slate-700 bg-[#10182B] px-3 py-2 text-sm font-mono text-amber-300 min-h-[40px]"
+              />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
-              <label htmlFor="prob-k-slider" className="font-medium text-slate-100">
-                طول الگو
-              </label>
-              <span className="text-sky-300 font-semibold tabular-nums">
-                {formatFaNumber(patternLength)} رقم
-              </span>
-            </div>
-            <input
-              id="prob-k-slider"
-              type="range"
-              dir="ltr"
-              min={1}
-              max={6}
-              step={1}
-              value={patternLength}
-              onChange={(e) => {
-                setCustomPattern('');
-                onCompleteStep();
-                onChangeConfig({
-                  patternLength: Number(e.target.value),
-                  sequenceLength,
-                  simulations,
-                  runNumber,
-                });
-              }}
-              className="w-full accent-sky-400 cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="prob-pattern-input" className="block text-xs font-medium text-slate-200">
-              الگوی هدف ({formatFaNumber(patternLength)} رقمی):
-            </label>
-            <input
-              id="prob-pattern-input"
-              type="text"
-              dir="ltr"
-              maxLength={patternLength}
-              value={customPattern || seededDefaultPattern}
-              onChange={(e) => {
-                setCustomPattern(e.target.value.replace(/[^0-9]/g, ''));
-                onCompleteStep();
-              }}
-              className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-base font-mono text-amber-300 min-h-[42px]"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
-              <label htmlFor="prob-n-slider" className="font-medium text-slate-100">
-                طول هر دنباله
-              </label>
-              <span className="text-indigo-300 font-semibold tabular-nums">
-                {formatFaNumber(sequenceLength)} رقم
-              </span>
-            </div>
-            <input
-              id="prob-n-slider"
-              type="range"
-              dir="ltr"
-              min={10}
-              max={10000}
-              step={10}
-              value={sequenceLength}
-              onChange={(e) => {
-                onCompleteStep();
-                onChangeConfig({
-                  patternLength,
-                  sequenceLength: Number(e.target.value),
-                  simulations,
-                  runNumber,
-                });
-              }}
-              className="w-full accent-indigo-400 cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
-              <label htmlFor="prob-m-slider" className="font-medium text-slate-100">
-                تعداد تکرار مستقل
-              </label>
-              <span className="text-emerald-300 font-semibold tabular-nums">
-                {formatFaNumber(simulations)} آزمایش
-              </span>
-            </div>
-            <input
-              id="prob-m-slider"
-              type="range"
-              dir="ltr"
-              min={10}
-              max={500}
-              step={10}
-              value={simulations}
-              onChange={(e) => {
-                onCompleteStep();
-                onChangeConfig({
-                  patternLength,
-                  sequenceLength,
-                  simulations: Number(e.target.value),
-                  runNumber,
-                });
-              }}
-              className="w-full accent-emerald-400 cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <span>نوبت آزمایش:</span>
-              <span className="font-semibold text-sky-300 tabular-nums">
-                اجرای شماره {formatFaNumber(runNumber)}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSampleIdx(0);
-                onCompleteStep();
-                onChangeConfig({
-                  patternLength,
-                  sequenceLength,
-                  simulations,
-                  runNumber: runNumber + 1,
-                });
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[44px]"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              <span>اجرای آزمایش تازه</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Metrics & Smooth SVG Chart */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-1">
-              <div className="text-xs text-slate-300">شانس در یک جایگاه</div>
-              <div className="text-lg font-bold text-slate-50 tabular-nums">
-                {formatScientificProbability(summary.singlePositionProbability)}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-sky-500/30 bg-[#10182B] p-4 space-y-1">
-              <div className="text-xs text-sky-300">احتمال نظری در این طول</div>
-              <div className="text-lg font-bold text-sky-300 tabular-nums">
-                {formatPercentFa(summary.exactSequenceProbability, 2)}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-emerald-500/30 bg-[#10182B] p-4 space-y-1">
-              <div className="text-xs text-emerald-300">نتیجه مشاهده‌شده</div>
-              <div className="text-lg font-bold text-emerald-300 tabular-nums">
-                {formatPercentFa(simulation.observedFrequency, 1)}
-              </div>
-              <div className="text-xs text-slate-300 tabular-nums">
-                {formatFaNumber(simulation.successCount)} از {formatFaNumber(simulation.numSimulations)} موفق
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-[#0E1629] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-              <span className="font-medium">مقایسه احتمال ریاضی با نتیجه آزمایش فعلی</span>
-              <div className="flex items-center gap-4">
-                <span className="inline-flex items-center gap-1.5 text-sky-300">
-                  <span className="h-2 w-4 rounded-sm bg-sky-400 inline-block" />
-                  احتمال نظری
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 inline-block" />
-                  مشاهده فعلی
-                </span>
-              </div>
-            </div>
-
-            <div dir="ltr">
-              <svg
-                viewBox={`0 0 ${chartW} ${chartH}`}
-                className="w-full h-auto"
-                role="img"
-                aria-label="نمودار تغییر احتمال یافتن الگو با افزایش طول دنباله"
-              >
-                {[0, 0.5, 1].map((tick) => {
-                  const y = yForProb(tick);
-                  return (
-                    <g key={tick}>
-                      <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#1E293B" strokeWidth="1" />
-                      <text
-                        x={padL - 8}
-                        y={y + 5}
-                        textAnchor="end"
-                        fill="#CBD5E1"
-                        fontSize="14"
-                      >
-                        {formatFaNumber(Math.round(tick * 100))}٪
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {[10, 100, 1000, 10000].map((lenTick) => {
-                  const x = xForLen(lenTick);
-                  return (
-                    <g key={lenTick}>
-                      <line x1={x} y1={padT} x2={x} y2={chartH - padB} stroke="#1E293B" strokeWidth="1" />
-                      <text
-                        x={x}
-                        y={chartH - 12}
-                        textAnchor="middle"
-                        fill="#CBD5E1"
-                        fontSize="14"
-                      >
-                        {formatFaNumber(lenTick)}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                <path d={pathD} fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinejoin="round" />
-                <line
-                  x1={currentX}
-                  y1={padT}
-                  x2={currentX}
-                  y2={chartH - padB}
-                  stroke="#818CF8"
-                  strokeDasharray="3 3"
-                  strokeWidth="1.5"
-                />
-                <circle cx={currentX} cy={currentTheoryY} r="5.5" fill="#38BDF8" stroke="#0B1120" strokeWidth="2" />
-                <circle cx={currentX} cy={currentObservedY} r="5.5" fill="#10B981" stroke="#0B1120" strokeWidth="2" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Inspect actual generated sequences */}
-      <section className="rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Dice5 className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
-              نمونه‌رشته‌های تولیدشده در نوبت {formatFaNumber(runNumber)}
-            </h2>
-          </div>
-          <span className="text-xs text-slate-300 tabular-nums">
-            {formatFaNumber(summary.possibleStartPositions)} جایگاه شروع ممکن
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {simulation.samples.map((sample, idx) => (
             <button
-              key={sample.trialIndex}
               type="button"
               onClick={() => {
-                setSelectedSampleIdx(idx);
+                setIsScanning((s) => !s);
                 onCompleteStep();
               }}
-              className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
-                selectedSampleIdx === idx
-                  ? 'border-sky-400 bg-sky-500/20 text-slate-50 font-semibold'
-                  : 'border-slate-800 bg-[#0B1120] text-slate-200 hover:border-slate-600'
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-400 min-h-[40px]"
             >
-              آزمایش {formatFaNumber(sample.trialIndex)}{' '}
-              <span className={sample.found ? 'text-emerald-300' : 'text-slate-400'}>
-                ({sample.found ? `${formatFaNumber(sample.matchIndices.length)} بار` : 'نیامد'})
-              </span>
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              <span>{isScanning ? 'توقف ذره‌بین' : 'حرکت پنجره روی رقم‌ها'}</span>
             </button>
-          ))}
+          </div>
         </div>
 
-        {selectedSample && (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-              <span>
-                آزمایش {formatFaNumber(selectedSample.trialIndex)}:{' '}
-                <strong className={selectedSample.found ? 'text-emerald-300' : 'text-slate-200'}>
-                  {selectedSample.found
-                    ? `الگوی ${activePattern} در ${formatFaNumber(selectedSample.matchIndices.length)} جا پیدا شد`
-                    : `الگوی ${activePattern} در این دنباله دیده نشد`}
-                </strong>
+        {/* Live Sliding Window Strip */}
+        <div className="rounded-xl border border-slate-800 bg-[#0D1528] p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-slate-300">
+              پنجره در موقعیت {formatFaNumber(scannerPos + 1)}:{' '}
+              <span
+                dir="ltr"
+                className={`font-mono font-bold px-1.5 py-0.5 rounded ${
+                  isCurrentWindowMatch ? 'bg-amber-400 text-slate-950' : 'text-sky-300'
+                }`}
+              >
+                [{currentWindowSlice}]
               </span>
-              <span className="tabular-nums">طول: {formatFaNumber(selectedSample.digits.length)} رقم</span>
-            </div>
-            <DigitHighlighter
-              digits={selectedSample.digits}
-              pattern={activePattern}
-              matchIndices={selectedSample.matchIndices}
-              maxDisplayChars={540}
-            />
+            </span>
+            <span className="text-slate-400 tabular-nums">
+              شانس همین یک پنجره: {formatScientificProbability(summary.singlePositionProbability)}
+            </span>
           </div>
-        )}
+
+          <div dir="ltr" className="flex flex-wrap items-center justify-center gap-1 font-mono text-sm sm:text-base">
+            {scannerTape.split('').map((d, idx) => {
+              const insideScanner = idx >= scannerPos && idx < scannerPos + k;
+              return (
+                <span
+                  key={idx}
+                  className={`inline-flex h-8 w-7 items-center justify-center rounded-md border transition-all ${
+                    insideScanner
+                      ? isCurrentWindowMatch
+                        ? 'border-amber-300 bg-amber-400 text-slate-950 font-bold scale-110'
+                        : 'border-sky-400 bg-sky-500/25 text-white font-bold'
+                      : 'border-slate-800 bg-[#0B1120] text-slate-400'
+                  }`}
+                >
+                  {d}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Contrast: Fixed Spot vs Growing Sequence */}
+        <div className="space-y-3 border-t border-slate-800/80 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="text-sm font-medium text-slate-100">
+                طول دنباله جستجو را عوض کن: <strong className="text-sky-300">{formatFaNumber(sequenceLength)} رقم</strong>
+              </span>
+              <div className="text-xs text-slate-400 tabular-nums">
+                ({formatFaNumber(summary.possibleStartPositions)} جایگاه شروعِ لغزان در هر رشته)
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[20, 100, 1000, 5000].map((lenOpt) => (
+                <button
+                  key={lenOpt}
+                  type="button"
+                  onClick={() => {
+                    onCompleteStep();
+                    onChangeConfig({
+                      patternLength: activePattern.length,
+                      sequenceLength: lenOpt,
+                      simulations,
+                      runNumber,
+                    });
+                  }}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium min-h-[36px] ${
+                    sequenceLength === lenOpt
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-700 bg-[#10182B] text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {formatFaNumber(lenOpt)} رقم
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSampleIdx(0);
+                  onCompleteStep();
+                  onChangeConfig({
+                    patternLength: activePattern.length,
+                    sequenceLength,
+                    simulations,
+                    runNumber: runNumber + 1,
+                  });
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30 min-h-[36px]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>سری تازه (نوبت {formatFaNumber(runNumber + 1)})</span>
+              </button>
+            </div>
+          </div>
+
+          <input
+            aria-label="طول دنباله ارقام"
+            type="range"
+            dir="ltr"
+            min={10}
+            max={10000}
+            step={10}
+            value={sequenceLength}
+            onChange={(e) => {
+              onCompleteStep();
+              onChangeConfig({
+                patternLength: activePattern.length,
+                sequenceLength: Number(e.target.value),
+                simulations,
+                runNumber,
+              });
+            }}
+            className="w-full accent-sky-400 cursor-pointer"
+          />
+
+          {/* Single visual comparison bar + sample explorer */}
+          <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <span className="text-slate-200">
+                از {formatFaNumber(simulation.numSimulations)} رشته تصادفی به طول {formatFaNumber(sequenceLength)} رقم:
+              </span>
+              <strong className="text-emerald-300 tabular-nums">
+                {formatFaNumber(simulation.successCount)} رشته حاوی <span dir="ltr" className="font-mono">{activePattern}</span> بودند (
+                {formatPercentFa(simulation.observedFrequency, 1)})
+              </strong>
+            </div>
+
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full rounded-full bg-sky-400 transition-all duration-300"
+                style={{ width: `${Math.round(simulation.observedFrequency * 100)}%` }}
+              />
+            </div>
+
+            {/* Pick one of the sample sequences to see matches inside */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {simulation.samples.map((sample, idx) => (
+                <button
+                  key={sample.trialIndex}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSampleIdx(idx);
+                    onCompleteStep();
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-xs min-h-[34px] ${
+                    selectedSampleIdx === idx
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-700 bg-[#0B1120] text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  نمونه {formatFaNumber(sample.trialIndex)} ({sample.found ? `${formatFaNumber(sample.matchIndices.length)} بار` : 'نیامد'})
+                </button>
+              ))}
+            </div>
+
+            {selectedSample && (
+              <DigitHighlighter
+                digits={selectedSample.digits}
+                pattern={activePattern}
+                matchIndices={selectedSample.matchIndices}
+                maxDisplayChars={420}
+              />
+            )}
+          </div>
+        </div>
       </section>
 
-      {/* 111 vs 123 Overlap Puzzle */}
+      {/* Redesigned 111 vs 123 Visual Overlap Puzzle */}
       <OverlapPuzzleCard
         onCompleteStep={onCompleteStep}
         onTryPatternInLab={(pat) => {
@@ -464,10 +371,37 @@ export const Lesson2RepeatingDigits: React.FC<Lesson2RepeatingDigitsProps> = ({
         }}
       />
 
-      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3.5 text-sm text-slate-100 leading-relaxed">
-        <strong className="text-sky-300">برداشت این بخش: </strong>
-        اجراهای مستقل همیشه نتیجه‌ای نزدیک به احتمال نظری دارند، اما هر تکرار جداگانه می‌تواند متفاوت بیفتد و هم‌پوشانی ارقام هم شانس رخداد را تغییر می‌دهد.
-      </div>
+      <LearnMore title="پشت صحنه ریاضی: مقایسه دقیق شانس یک جایگاه با کل دنباله">
+        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          در یک جایگاهِ ثابت، شانس دیدن <span dir="ltr" className="font-mono text-amber-300">{activePattern}</span> برابر{' '}
+          <strong className="text-slate-50">{formatScientificProbability(summary.singlePositionProbability)}</strong> است. اما در یک دنباله {formatFaNumber(sequenceLength)} رقمی، {formatFaNumber(summary.possibleStartPositions)} جایگاه شروع داریم و احتمال دقیق (با محاسبه هم‌پوشانی‌ها) به{' '}
+          <strong className="text-sky-300">{formatPercentFa(summary.exactSequenceProbability, 2)}</strong> می‌رسد.
+        </p>
+        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
+          <span className="text-slate-300">تعداد شبیه‌سازی‌ها برای مقایسه آماری:</span>
+          {[50, 100, 300, 500].map((mOpt) => (
+            <button
+              key={mOpt}
+              type="button"
+              onClick={() =>
+                onChangeConfig({
+                  patternLength: activePattern.length,
+                  sequenceLength,
+                  simulations: mOpt,
+                  runNumber,
+                })
+              }
+              className={`rounded-md border px-2.5 py-1 ${
+                simulations === mOpt
+                  ? 'border-sky-400 bg-sky-500/20 text-white'
+                  : 'border-slate-700 bg-[#0B1120] text-slate-300'
+              }`}
+            >
+              {formatFaNumber(mOpt)} بار
+            </button>
+          ))}
+        </div>
+      </LearnMore>
     </article>
   );
 };

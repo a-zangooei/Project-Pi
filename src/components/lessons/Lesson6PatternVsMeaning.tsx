@@ -24,7 +24,7 @@ interface ChallengeStatement {
 const STATEMENTS: ChallengeStatement[] = [
   {
     id: 'pi-infinite',
-    text: 'عدد پی بی‌نهایت رقم اعشار دارد که هرگز در یک چرخه تکراری ثابت قرار نمی‌گیرند.',
+    text: 'عدد پی بی‌نهایت رقم اعشار دارد که هرگز وارد یک چرخه تکراری ثابت نمی‌شوند.',
     answer: 'correct',
     explanation:
       'درست است. گنگ بودن عدد پی در ریاضیات اثبات شده؛ پس ارقام اعشاری آن نه پایان می‌یابند و نه دوره‌ای می‌شوند.',
@@ -156,143 +156,158 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
           چرا پیدا شدن یک الگو، نشانه پیام پنهان نیست؟
         </h1>
         <p className="text-base text-slate-200 leading-relaxed">
-          فرض کنید به‌جای یک عددِ ازپیش‌تعیین‌شده، به سراغ چندین عدد آشنا بروید: تاریخ تولدتان، یک سالگرد، عدد موردعلاقه، یا سه رقم آخر شماره تلفن. ببینید وقتی چند هدف مختلف را هم‌زمان می‌گردیم چه اتفاقی می‌افتد.
+          وقتی دنبال یک عدد خاص می‌گردیم با وقتی که هر عدد آشنایی برای ما جالب به نظر می‌رسد زمین تا آسمان فرق دارد. ببین با باز کردنِ تورِ جستجو چه اتفاقی می‌افتد.
         </p>
       </header>
 
-      {/* Multi-pattern coincidence simulator */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs sm:text-sm">
-              <label htmlFor="l6-seq-len" className="text-slate-100 font-medium">
-                طول دنباله تصادفی
-              </label>
-              <span className="text-sky-300 font-semibold tabular-nums">
-                {formatFaNumber(sequenceLength)} رقم
-              </span>
-            </div>
-            <input
-              id="l6-seq-len"
-              type="range"
-              dir="ltr"
-              min={100}
-              max={2000}
-              step={100}
-              value={sequenceLength}
-              onChange={(e) => {
-                setSequenceLength(Number(e.target.value));
-                onCompleteStep();
-              }}
-              className="w-full accent-sky-400 cursor-pointer"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <span className="block text-xs text-slate-300">
-              انتخاب عددهای آشنایی که هم‌زمان دنبالشان می‌گردیم:
-            </span>
+      {/* Beat 1: Widening the Target Visual Comparison */}
+      <section className="rounded-2xl border border-slate-800 bg-[#080D1A] p-4 sm:p-6 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-4">
             <div className="space-y-2">
-              {candidatePatterns.map((p) => {
-                const checked = enabledIds.includes(p.id);
-                const hit = experiment.hits.find((h) => h.pattern === p.pattern && h.label === p.label);
-                return (
-                  <label
-                    key={p.id}
-                    className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition-colors min-h-[42px] ${
-                      checked
-                        ? 'border-sky-500/50 bg-sky-500/10 text-slate-100'
-                        : 'border-slate-800 bg-[#0B1120] text-slate-300'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => togglePattern(p.id)}
-                        className="h-4 w-4 rounded border-slate-500 bg-[#0B1120] accent-sky-400"
-                      />
-                      <span>{p.label}</span>
-                    </span>
-                    <span className="flex items-center gap-2 shrink-0">
-                      <span dir="ltr" className="font-mono text-sky-300 font-semibold">{p.pattern}</span>
-                      {checked && hit && (
-                        <span className={hit.count > 0 ? 'text-emerald-300 font-medium' : 'text-slate-400'}>
-                          ({formatFaNumber(hit.count)})
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-1">
-              <div className="text-xs text-slate-300">اگر فقط ۱ عدد ثابت را بجوییم</div>
-              <div className="text-2xl font-bold text-slate-100 tabular-nums">
-                {formatPercentFa(experiment.singlePatternHitRate, 0)}
+              <div className="flex items-center justify-between text-xs sm:text-sm">
+                <label htmlFor="l6-seq-len" className="text-slate-100 font-medium">
+                  طول دنباله تصادفی:
+                </label>
+                <span className="text-sky-300 font-bold tabular-nums">
+                  {formatFaNumber(sequenceLength)} رقم
+                </span>
               </div>
-              <p className="text-xs text-slate-400">در ۱۰۰ آزمایش با {formatFaNumber(sequenceLength)} رقم</p>
+              <input
+                id="l6-seq-len"
+                type="range"
+                dir="ltr"
+                min={100}
+                max={2000}
+                step={100}
+                value={sequenceLength}
+                onChange={(e) => {
+                  setSequenceLength(Number(e.target.value));
+                  onCompleteStep();
+                }}
+                className="w-full accent-sky-400 cursor-pointer"
+              />
             </div>
 
-            <div className="rounded-xl border border-sky-500/40 bg-[#10182B] p-4 space-y-1">
-              <div className="text-xs text-sky-300">
-                اگر هم‌زمان {formatFaNumber(activePatterns.length)} عدد آشنا را بجوییم
-              </div>
-              <div className="text-2xl font-bold text-sky-300 tabular-nums">
-                {formatPercentFa(experiment.anyPatternHitRate, 0)}
-              </div>
-              <p className="text-xs text-slate-300">احتمال دیدنِ دست‌کم یکی از آن‌ها</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-5 space-y-3">
-            <div className="text-xs text-slate-200">
-              در همین یک نمونه، <strong className="text-emerald-300">{formatFaNumber(experiment.matchedPatternCount)} از {formatFaNumber(activePatterns.length)}</strong> مورد دیده شد:
-            </div>
-
-            {experiment.hits.some((h) => h.count > 0) && (
-              <div className="flex flex-wrap gap-1.5">
-                {experiment.hits
-                  .filter((h) => h.count > 0)
-                  .map((h) => (
-                    <button
-                      key={`${h.label}-${h.pattern}`}
-                      type="button"
-                      onClick={() => {
-                        setInspectedPatternText(h.pattern);
-                        onCompleteStep();
-                      }}
-                      className={`rounded-md border px-2.5 py-1 text-xs min-h-[34px] ${
-                        primaryDisplayHit?.pattern === h.pattern
-                          ? 'border-amber-400 bg-amber-400/20 text-amber-100'
-                          : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
+            <div className="space-y-2">
+              <span className="block text-xs text-slate-300">
+                چند عدد آشنا را هم‌زمان دنبالش بگردیم؟
+              </span>
+              <div className="space-y-1.5">
+                {candidatePatterns.map((p) => {
+                  const checked = enabledIds.includes(p.id);
+                  const hit = experiment.hits.find((h) => h.pattern === p.pattern && h.label === p.label);
+                  return (
+                    <label
+                      key={p.id}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition-colors min-h-[42px] ${
+                        checked
+                          ? 'border-sky-500/50 bg-sky-500/10 text-slate-100'
+                          : 'border-slate-800 bg-[#0B1120] text-slate-300'
                       }`}
                     >
-                      <span dir="ltr" className="font-mono font-semibold">{h.pattern}</span>{' '}
-                      ({formatFaNumber(h.count)})
-                    </button>
-                  ))}
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePattern(p.id)}
+                          className="h-4 w-4 rounded border-slate-500 bg-[#0B1120] accent-sky-400"
+                        />
+                        <span>{p.label}</span>
+                      </span>
+                      <span className="flex items-center gap-2 shrink-0">
+                        <span dir="ltr" className="font-mono text-sky-300 font-semibold">{p.pattern}</span>
+                        {checked && hit && (
+                          <span className={hit.count > 0 ? 'text-emerald-300 font-medium' : 'text-slate-400'}>
+                            ({formatFaNumber(hit.count)})
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          </div>
 
-            {primaryDisplayHit && (
-              <DigitHighlighter
-                digits={experiment.sequence}
-                pattern={primaryDisplayHit.pattern}
-                matchIndices={primaryDisplayHit.matchIndices}
-                maxDisplayChars={540}
-              />
-            )}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Visual Comparison Gauge */}
+            <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-300">اگر فقط ۱ هدف ثابت را می‌جستیم</span>
+                  <strong className="text-slate-100 tabular-nums">{formatPercentFa(experiment.singlePatternHitRate, 0)}</strong>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full bg-slate-400 rounded-full transition-all"
+                    style={{ width: `${Math.round(experiment.singlePatternHitRate * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-sky-300 font-medium">
+                    وقتی هم‌زمان {formatFaNumber(activePatterns.length)} عدد آشنا برایمان جالب است
+                  </span>
+                  <strong className="text-emerald-300 text-sm tabular-nums">
+                    {formatPercentFa(experiment.anyPatternHitRate, 0)}
+                  </strong>
+                </div>
+                <div className="h-3 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 rounded-full transition-all"
+                    style={{ width: `${Math.round(experiment.anyPatternHitRate * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-3">
+              <div className="text-xs text-slate-200">
+                در همین یک نمونه، <strong className="text-emerald-300">{formatFaNumber(experiment.matchedPatternCount)} از {formatFaNumber(activePatterns.length)}</strong> مورد دیده شد:
+              </div>
+
+              {experiment.hits.some((h) => h.count > 0) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {experiment.hits
+                    .filter((h) => h.count > 0)
+                    .map((h) => (
+                      <button
+                        key={`${h.label}-${h.pattern}`}
+                        type="button"
+                        onClick={() => {
+                          setInspectedPatternText(h.pattern);
+                          onCompleteStep();
+                        }}
+                        className={`rounded-md border px-2.5 py-1 text-xs min-h-[34px] ${
+                          primaryDisplayHit?.pattern === h.pattern
+                            ? 'border-amber-400 bg-amber-400/20 text-amber-100'
+                            : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
+                        }`}
+                      >
+                        <span dir="ltr" className="font-mono font-semibold">{h.pattern}</span>{' '}
+                        ({formatFaNumber(h.count)})
+                      </button>
+                    ))}
+                </div>
+              )}
+
+              {primaryDisplayHit && (
+                <DigitHighlighter
+                  digits={experiment.sequence}
+                  pattern={primaryDisplayHit.pattern}
+                  matchIndices={primaryDisplayHit.matchIndices}
+                  maxDisplayChars={540}
+                />
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Four clear distinctions */}
+      {/* Beat 2: Four Clear Distinctions */}
       <section className="space-y-3">
         <h2 className="text-base sm:text-lg font-bold text-slate-100">
           چهار چیزی که نباید با هم یکی گرفته شوند
@@ -307,17 +322,17 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
             {
               num: '۲',
               title: 'از نظر آماری عجیب است',
-              body: 'آیا با توجه به طول رشته و تعداد چیزهایی که هم‌زمان گشته‌ایم، واقعاً اتفاق نادری افتاده است؟',
+              body: 'باید بپرسیم با این طول رشته و این همه عددِ مورد علاقه، چقدر انتظار رخ دادنش را داشتیم؟',
             },
             {
               num: '۳',
               title: 'برای ما معنادار است',
-              body: 'اینکه یک تاریخ برایمان عزیز و خاطره‌انگیز است، طبیعی و محترم است؛ اما این معنا را ذهن ما به عدد می‌دهد.',
+              body: 'اینکه یک تاریخ برایمان عزیز و خاطره‌انگیز است طبیعی و محترم است؛ اما این معنا را ذهن ما می‌سازد.',
             },
             {
               num: '۴',
               title: 'نشانه پیام عمدی است',
-              body: 'ثابت کردن اینکه کسی پیامی را پنهان کرده، نیاز به شواهد مستقل دارد؛ صرف تطابق عددی هرگز مدرک پیام نیست.',
+              body: 'ثابت کردن اینکه کسی پیامی را پنهان کرده، مدرک مستقل می‌خواهد؛ تطابق عددی به‌تنهایی نشانه قصد نیست.',
             },
           ].map((card) => (
             <div key={card.num} className="rounded-xl border border-slate-800 bg-[#10182B] p-4 space-y-1.5">
@@ -329,13 +344,13 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
         </div>
       </section>
 
-      {/* Final reflection quiz */}
+      {/* Beat 3: Final Reflection Cards */}
       <section className="space-y-4 pt-2 border-t border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-50">مرور پایانی: کدام ادعا درست، نادرست یا اثبات‌نشده است؟</h2>
+            <h2 className="text-lg font-bold text-slate-50">مرور پایانی: کدام جمله دقیق است؟</h2>
             <p className="text-xs sm:text-sm text-slate-300">
-              خودتان را با ۶ جمله کوتاه محک بزنید ({formatFaNumber(answeredCount)} از {formatFaNumber(orderedStatements.length)} پاسخ داده‌شده).
+              خودتان را با ۶ جمله کوتاه محک بزنید ({formatFaNumber(answeredCount)} از {formatFaNumber(orderedStatements.length)} بررسی‌شده).
             </p>
           </div>
           {answeredCount > 0 && (
@@ -345,7 +360,7 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#10182B] px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500 min-h-[38px]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>مرور دوباره</span>
+              <span>شروع دوباره</span>
             </button>
           )}
         </div>
@@ -395,7 +410,7 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
 
                 {isAnswered && (
                   <div
-                    className={`rounded-lg border p-3.5 flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed ${
+                    className={`animate-soft-reveal rounded-lg border p-3.5 flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed ${
                       isCorrect
                         ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-100'
                         : 'border-amber-500/35 bg-amber-500/10 text-amber-100'
@@ -424,14 +439,14 @@ export const Lesson6PatternVsMeaning: React.FC<Lesson6PatternVsMeaningProps> = (
         </div>
 
         {allAnswered && (
-          <div className="rounded-xl border border-sky-500/35 bg-[#10182B] p-5 flex items-start gap-3">
+          <div className="animate-soft-reveal rounded-xl border border-sky-500/35 bg-[#10182B] p-5 flex items-start gap-3">
             <Award className="h-6 w-6 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <div className="text-base font-bold text-slate-50">
                 نتیجه مرور: {formatFaNumber(correctCount)} از {formatFaNumber(orderedStatements.length)} دقیق
               </div>
               <p className="text-sm text-slate-200 leading-relaxed">
-                حالا تفاوت روشن بین یک اتفاق نادر، قدرت دنباله تصادفی بی‌نهایت، وضعیت واقعی و اثبات‌نشده عدد پی، و مرز بین الگو و پیام را با آزمایش مستقیم دیده‌اید.
+                این آزمایش نشان داد چطور تکرار و بی‌نهایت چیزهای نادر را در دنباله تصادفی عادی می‌کنند، چرا وضعیت پی هنوز اثبات‌نشده باقی مانده، و چرا الگو داشتنِ عدد به معنای پیام پنهان نیست.
               </p>
             </div>
           </div>

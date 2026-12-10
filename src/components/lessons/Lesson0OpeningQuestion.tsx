@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ArrowLeft, MessageCircleQuestion } from 'lucide-react';
-import { LearnMore } from '../LearnMore';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { PI_DECIMAL_DIGITS } from '../../data/piDigits';
 
 interface Lesson0OpeningQuestionProps {
   onCompleteStep: () => void;
@@ -9,18 +9,23 @@ interface Lesson0OpeningQuestionProps {
 
 type IntuitionChoice = 'impossible' | 'maybe-long' | 'inevitable';
 
-const INTUITION_RESPONSES: Record<IntuitionChoice, { title: string; body: string }> = {
+// Show a real stretch around position 28158 where '800102' naturally drifts into view!
+const STREAM_WINDOW_WIDTH = 20;
+const HIGHLIGHT_PATTERN = '800102';
+const TEASER_STREAM = PI_DECIMAL_DIGITS.slice(28158, 28215);
+
+const INTUITION_REPLIES: Record<IntuitionChoice, { title: string; body: string }> = {
   impossible: {
-    title: 'حس خیلی رایجی است.',
-    body: 'در نگاه اول عجیب به نظر می‌رسد که یک رشته عدد تصادفی دقیقاً تاریخ تولد ما را بسازد. در دو بخش بعدی با آزمایش‌های واقعی می‌بینیم چه زمانی این حس درست است و کجا ممکن است غافلگیرمان کند.',
+    title: 'کاملاً قابل درک است.',
+    body: 'در نگاه اول عجیب است که یک مشت عددِ تصادفی دقیقاً تاریخ تولد شما را کنار هم بچینند. بیایید با ساده‌ترین مثال آزمایش کنیم و ببینیم چه زمانی این حس درست است و کجا غافلگیر می‌شویم.',
   },
   'maybe-long': {
-    title: 'حدس دقیقی درباره نقش «طول» زدید.',
-    body: 'در دنباله‌های کوتاه شانس خیلی کم است، اما با بلندتر شدن دنباله همه‌چیز تغییر می‌کند. دقیقاً همین تفاوت بین دنباله کوتاه، دنباله بسیار بزرگ، و دنباله بی‌پایان را مرحله‌به‌مرحله آزمایش می‌کنیم.',
+    title: 'نکته جالبی را حدس زدید.',
+    body: 'طول رشته همه‌چیز را عوض می‌کند. اما بین «رشته خیلی بزرگ» و «رشته بی‌نهایت» یک فرق اساسی وجود دارد که همین الان قرار است با چشم ببینیم.',
   },
   inevitable: {
-    title: 'این پرسش دقیقاً به قلب موضوع می‌رود.',
-    body: 'اما آیا واقعاً در هر دنباله‌ای حتماً پیدا می‌شود یا شرط‌های مهمی دارد؟ در طول آزمایش‌ها دقیقاً می‌بینیم کجا شانس نزدیک به صددرصد است و کجا نباید قطعیت فرض کنیم.',
+    title: 'حدسِ وسوسه‌انگیزی است!',
+    body: 'خیلی‌ها همین‌طور فکر می‌کنند. ولی آیا همیشه و برای هر دنباله‌ای حتماً این اتفاق می‌افتد؟ بیایید شرط‌هایش را یکی‌یکی امتحان کنیم.',
   },
 };
 
@@ -29,6 +34,26 @@ export const Lesson0OpeningQuestion: React.FC<Lesson0OpeningQuestionProps> = ({
   onStartJourney,
 }) => {
   const [intuition, setIntuition] = useState<IntuitionChoice | null>(null);
+  const [offset, setOffset] = useState<number>(0);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setOffset(14);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setOffset((prev) => (prev + 1) % Math.max(1, TEASER_STREAM.length - STREAM_WINDOW_WIDTH));
+    }, 280);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const visibleSlice = TEASER_STREAM.slice(offset, offset + STREAM_WINDOW_WIDTH);
+  const matchAt = visibleSlice.indexOf(HIGHLIGHT_PATTERN);
 
   const handleSelectIntuition = (choice: IntuitionChoice) => {
     setIntuition(choice);
@@ -39,81 +64,74 @@ export const Lesson0OpeningQuestion: React.FC<Lesson0OpeningQuestionProps> = ({
     <article className="space-y-7">
       <header className="space-y-3">
         <p className="text-xs font-medium text-sky-300">
-          نقطه شروع · بدون فرمول و پیش‌نیاز
+          شروع ماجرا · یک پرسش ساده
         </p>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          آیا ممکن است تاریخ تولد شما جایی وسط یک مشت عدد تصادفی پیدا شود؟
+        <h1 className="text-2xl sm:text-4xl font-bold text-slate-50 leading-snug text-balance">
+          آیا تاریخ تولد شما ممکن است جایی وسط یک رشته از عددهای تصادفی پیدا شود؟
         </h1>
-        <p className="text-base text-slate-200 leading-relaxed">
-          تصور کنید یک نفر پشت سر هم عددهای تک‌رقمیِ کاملاً اتفاقی می‌نویسد، یا یک سکه را ده‌ها بار پرتاب می‌کند. قبل از آنکه سراغ عدد پی برویم، بیایید سه اتفاق کاملاً ساده را با هم مقایسه کنیم:
+        <p className="text-base text-slate-200 leading-relaxed max-w-2xl">
+          تصور کنید ماشینی بی‌وقفه عددهای صفر تا نه را به صف می‌کند. آیا روزی تاریخ تولد خودتان — مثلاً{' '}
+          <span dir="ltr" className="font-mono text-amber-300 font-semibold">800102</span> — از دل این صف بیرون می‌آید؟
         </p>
       </header>
 
-      {/* Three concrete everyday examples */}
-      <section aria-label="سه مثال روزمره" className="divide-y divide-slate-800/90 rounded-xl border border-slate-800 bg-[#10182B]">
-        <div className="p-4 sm:p-5 flex items-start gap-3.5">
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-800 text-xs font-bold text-sky-300">
-            ۱
+      {/* Live Animated Digit Stream Stage */}
+      <section
+        aria-label="نوار زنده ارقام در حال عبور"
+        className="rounded-2xl border border-slate-800 bg-[#080D1A] p-4 sm:p-6 space-y-3 overflow-hidden"
+      >
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+          <span>جریانِ فرضی از رقم‌های پی‌درپی</span>
+          <span className={matchAt !== -1 ? 'text-amber-300 font-semibold' : 'text-slate-400'}>
+            {matchAt !== -1 ? 'الگوی 800102 همین الان از اینجا گذشت!' : 'در حال عبور...'}
           </span>
-          <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
-              پنج بار «شیر» پشت‌سرهم با یک سکه معمولی
-            </h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              اگر فقط ۵ بار سکه بیندازید، خیلی بعید است هر ۵ بارش شیر بیاید. اما اگر تمام بعدازظهر را سکه بیندازید چطور؟
-            </p>
-          </div>
         </div>
 
-        <div className="p-4 sm:p-5 flex items-start gap-3.5">
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-800 text-xs font-bold text-sky-300">
-            ۲
-          </span>
-          <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
-              ظاهر شدن عدد <span dir="ltr" className="font-mono text-sky-300">123</span> یا{' '}
-              <span dir="ltr" className="font-mono text-amber-300">777</span> در ارقام تصادفی
-            </h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              بین هزار رقم درهم‌برهم، آیا احتمال آمدنِ این دو عددِ سه‌رقمی با هم برابر است یا یکی از آن‌ها بیشتر دیده می‌شود؟
-            </p>
-          </div>
+        <div
+          dir="ltr"
+          className="flex items-center justify-center gap-0.5 sm:gap-1 py-3 px-3 rounded-xl bg-[#0D1528] border border-slate-800/80 font-mono text-sm sm:text-xl tracking-wider overflow-hidden select-none"
+        >
+          <span className="text-slate-600 text-xs sm:text-sm mr-1 shrink-0">...</span>
+          {visibleSlice.split('').map((digit, idx) => {
+            const isHighlighted =
+              matchAt !== -1 && idx >= matchAt && idx < matchAt + HIGHLIGHT_PATTERN.length;
+            return (
+              <span
+                key={`${offset}-${idx}`}
+                className={`inline-flex items-center justify-center w-3.5 sm:w-6 h-7 sm:h-9 rounded transition-colors shrink-0 ${
+                  isHighlighted
+                    ? 'bg-amber-400 text-slate-950 font-bold shadow-sm'
+                    : 'text-slate-300'
+                }`}
+              >
+                {digit}
+              </span>
+            );
+          })}
+          <span className="text-slate-600 text-sm ml-1">...</span>
         </div>
 
-        <div className="p-4 sm:p-5 flex items-start gap-3.5">
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-800 text-xs font-bold text-sky-300">
-            ۳
-          </span>
-          <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
-              تاریخ تولدی مثل <span dir="ltr" className="font-mono text-sky-300">800102</span> در یک رشته بی‌پایان
-            </h2>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              اگر این عددنویسی هیچ‌وقت متوقف نشود، آیا تاریخ تولد شما بالاخره جایی ظاهر می‌شود؟ و اگر پیدا شد، یعنی پیامی در کار بوده؟
-            </p>
-          </div>
-        </div>
+        <p className="text-xs text-slate-400 text-center">
+          اگر چنین جریانی هیچ‌وقت متوقف نشود، چه چیزهایی در آن ظاهر می‌شوند؟
+        </p>
       </section>
 
-      {/* Non-spoiling intuition check */}
-      <section aria-label="حدس اولیه شما" className="rounded-xl border border-slate-800 bg-[#0E1629] p-4 sm:p-6 space-y-4">
-        <div className="flex items-start gap-2.5">
-          <MessageCircleQuestion className="h-5 w-5 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-semibold text-slate-100">
-              الان، بدون هیچ فرمولی، حس شهودی خودتان چیست؟
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300">
-              اگر تولید عددهای تصادفی را همین‌طور بدون توقف ادامه دهیم، به نظر شما هر عدد مشخصی بالاخره دیده می‌شود؟
-            </p>
-          </div>
+      {/* Initial Gut Prediction (Non-spoiling) */}
+      <section aria-label="پیش‌بینی اولیه شما" className="rounded-2xl border border-slate-800 bg-[#10182B] p-4 sm:p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-base sm:text-lg font-bold text-slate-50">
+            پیش از هر آزمایشی، حس شما چه می‌گوید؟
+          </h2>
+          <p className="text-sm text-slate-300">
+            اگر یک دنباله تصادفی تا بی‌نهایت ادامه پیدا کند، هر عدد مشخصی بالاخره جایی دیده می‌شود؟
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {[
-            { id: 'impossible' as const, label: 'بعید است، تقریباً محال به نظر می‌رسد' },
-            { id: 'maybe-long' as const, label: 'در رشته کوتاه نه، ولی با ادامه دادن شاید' },
-            { id: 'inevitable' as const, label: 'بله، بالاخره یک جا پیدا می‌شود' },
+            { id: 'impossible' as const, label: 'بعید است؛ خیلی تصادفی و نادر است' },
+            { id: 'maybe-long' as const, label: 'بستگی به طول دنباله دارد' },
+            { id: 'inevitable' as const, label: 'بله، بالاخره جایی پیدایش می‌شود' },
           ].map((opt) => {
             const active = intuition === opt.id;
             return (
@@ -122,7 +140,7 @@ export const Lesson0OpeningQuestion: React.FC<Lesson0OpeningQuestionProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectIntuition(opt.id)}
-                className={`text-right rounded-lg border px-3.5 py-3 text-xs sm:text-sm font-medium transition-colors min-h-[48px] ${
+                className={`text-right rounded-xl border px-4 py-3 text-sm font-medium transition-colors min-h-[48px] ${
                   active
                     ? 'border-sky-400 bg-sky-500/15 text-white'
                     : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
@@ -137,43 +155,33 @@ export const Lesson0OpeningQuestion: React.FC<Lesson0OpeningQuestionProps> = ({
         {intuition && (
           <div
             data-testid="lesson0-intuition-reply"
-            className="rounded-lg border border-sky-500/30 bg-[#0B1120] p-4 space-y-1.5 text-sm text-slate-200 leading-relaxed"
+            className="animate-soft-reveal rounded-xl border border-sky-500/35 bg-[#0B1120] p-4 space-y-1.5 text-sm text-slate-200 leading-relaxed"
           >
-            <div className="font-semibold text-sky-300">
-              {INTUITION_RESPONSES[intuition].title}
+            <div className="font-bold text-sky-300">
+              {INTUITION_REPLIES[intuition].title}
             </div>
-            <p>{INTUITION_RESPONSES[intuition].body}</p>
+            <p>{INTUITION_REPLIES[intuition].body}</p>
           </div>
         )}
       </section>
 
-      {/* Core guiding question & start action */}
-      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-sky-300">پرسش اصلی این مسیر</div>
-          <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
-            اگر یک دنباله تصادفی را تا بی‌نهایت ادامه دهیم، آیا هر الگوی محدودی بالاخره جایی ظاهر می‌شود؟ و آیا درباره عدد پی هم همین‌طور است؟
-          </p>
-        </div>
-
+      {/* Focused CTA without spoiling full syllabus */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 sm:p-5">
+        <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+          برای فهمیدن جوابِ واقعی، اول از یک <strong className="text-sky-300">سکه معمولی</strong> شروع می‌کنیم.
+        </p>
         <button
           type="button"
           onClick={() => {
             onCompleteStep();
             onStartJourney();
           }}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[44px]"
+          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[44px]"
         >
-          <span>بیایید با سکه آزمایش کنیم</span>
+          <span>شروع آزمایش اول</span>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-
-      <LearnMore title="در این ۷ بخش قرار است چه چیزهایی را خودتان امتحان کنید؟">
-        <p>
-          اول از یک پرتاب سکه ساده شروع می‌کنیم تا فرق «یک اتفاق نادر» و «تکرار فرصت‌ها» را ببینیم. بعد سراغ عددهای تصادفی و نقش بی‌نهایت می‌رویم، سپس سراغ ارقام واقعی عدد پی می‌رویم و در پایان می‌بینیم چرا پیدا شدن یک تاریخ آشنا نشانه پیام پنهان نیست.
-        </p>
-      </LearnMore>
     </article>
   );
 };

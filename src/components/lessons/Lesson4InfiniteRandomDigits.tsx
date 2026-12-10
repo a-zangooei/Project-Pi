@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ShieldCheck,
   AlertCircle,
+  Infinity as InfinityIcon,
 } from 'lucide-react';
 import { createPrng } from '../../lib/prng';
 import { findAllMatchIndices, normalizeDigitInput } from '../../lib/piSearch';
@@ -35,6 +36,7 @@ interface Lesson4InfiniteRandomDigitsProps {
 
 const LENGTH_TIERS = [10, 100, 1000, 10000] as const;
 const MAX_STREAM_LENGTH = 5000;
+const PATTERN_PRESETS = ['123', '777', '4242'] as const;
 
 type PatternKind = 'birthday' | 'phone' | 'custom';
 type CalendarType = 'jalali' | 'gregorian';
@@ -102,10 +104,9 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
   onTestInPiSearch,
   onCompleteStep,
 }) => {
-  // Scaling & live stream state
   const [tierIndex, setTierIndex] = useState<number>(2); // 1,000 digits default
   const [scalePattern, setScalePattern] = useState<string>('123');
-  const [streamLen, setStreamLen] = useState<number>(250);
+  const [streamLen, setStreamLen] = useState<number>(180);
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
 
   // Personal digit pattern creator (strictly local)
@@ -219,13 +220,13 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
   const selectedCurvePt = tierCurve[tierIndex];
   const singlePosChance = singlePositionProbability(activeScalePattern.length);
 
-  // Live stream slice inside the same master sequence
+  // Live growing tape
   const visibleStream = master10k.slice(0, streamLen);
   const streamMatches = useMemo(
     () => findAllMatchIndices(visibleStream, activeScalePattern),
     [visibleStream, activeScalePattern]
   );
-  const previewWindowStart = Math.max(0, visibleStream.length - 400);
+  const previewWindowStart = Math.max(0, visibleStream.length - 360);
   const previewSlice = visibleStream.slice(previewWindowStart);
   const previewMatches = streamMatches
     .filter((idx) => idx >= previewWindowStart)
@@ -299,9 +300,9 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
     setCalendarType(nextCal);
   };
 
-  // Chart dimensions
+  // Chart inside LearnMore
   const chartW = 380;
-  const chartH = 210;
+  const chartH = 200;
   const padL = 52;
   const padR = 22;
   const padT = 18;
@@ -318,244 +319,203 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
     .join(' ');
 
   return (
-    <article className="space-y-6">
+    <article className="space-y-7">
       <header className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 leading-snug text-balance">
-          آیا در یک دنباله تصادفی بی‌نهایت، هر الگوی محدودی ظاهر می‌شود؟
+          اگر یک ماشین تا ابد رقمِ تصادفی بیرون بدهد چه می‌شود؟
         </h1>
         <p className="text-base text-slate-200 leading-relaxed">
-          حالا تمام ایده‌های قبلی را روی هم می‌گذاریم: یک رشته بی‌انتها از رقم‌های ۰ تا ۹ که هر رقمش مستقل و با شانس برابر انتخاب می‌شود. هر تاریخ تولد، شماره تلفن یا کد شخصی را هم می‌توانیم به همین شکل به یک الگوی محدود از رقم‌ها تبدیل کنیم.
+          دو ایده قبلی را کنار هم می‌گذاریم: دنباله‌ای از رقم‌های ۰ تا ۹ که هر کدام مستقل و هم‌شانس‌اند، و صفحه‌شماری که هیچ‌وقت متوقف نمی‌شود.
         </p>
       </header>
 
-      {/* Part A: 10 -> 10,000 Scaling Comparison */}
-      <section className="rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-6 space-y-5">
+      {/* Beat 1: Interactive Live Growing Stream + Three-Stage Visual Contrast */}
+      <section className="rounded-2xl border border-slate-800 bg-[#080D1A] p-4 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="l4-scale-pattern" className="block text-xs font-medium text-slate-200">
-              الگوی آزمایش (۱ تا ۵ رقم):
-            </label>
-            <input
-              id="l4-scale-pattern"
-              type="text"
-              dir="ltr"
-              maxLength={5}
-              value={scalePattern}
-              onChange={(e) => {
-                setScalePattern(e.target.value.replace(/[^0-9]/g, ''));
-                onCompleteStep();
-              }}
-              className="w-36 rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-base font-mono text-amber-300 min-h-[42px]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] px-3 py-2">
-              <div className="text-slate-400">شانس در یک جایگاه</div>
-              <div className="font-bold text-slate-100 tabular-nums">
-                {formatScientificProbability(singlePosChance)}
-              </div>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-[#0B1120] px-3 py-2">
-              <div className="text-slate-400">موقعیت شروع در طول فعلی</div>
-              <div className="font-bold text-sky-300 tabular-nums">
-                {formatFaNumber(Math.max(0, selectedTier.length - activeScalePattern.length + 1))}
-              </div>
-            </div>
-            <div className="col-span-2 sm:col-span-1 rounded-lg border border-slate-800 bg-[#0B1120] px-3 py-2">
-              <div className="text-slate-400">احتمال در همین طول</div>
-              <div className="font-bold text-emerald-300 tabular-nums">
-                {selectedCurvePt.exactProbability > 0.999
-                  ? 'بیش از ۹۹٫۹٪'
-                  : formatPercentFa(selectedCurvePt.exactProbability, 2)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4 Length Tier Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {tierResults.map((item, idx) => {
-            const prob = tierCurve[idx].exactProbability;
-            const active = idx === tierIndex;
-            return (
-              <button
-                key={item.length}
-                type="button"
-                onClick={() => {
-                  setTierIndex(idx);
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-slate-300">یک الگو انتخاب کن یا بنویس (۱ تا ۵ رقم):</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {PATTERN_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setScalePattern(preset);
+                    onCompleteStep();
+                  }}
+                  className={`rounded-xl border px-3 py-2 text-xs font-mono font-bold transition-colors min-h-[40px] ${
+                    activeScalePattern === preset
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
+                      : 'border-slate-700 bg-[#10182B] text-sky-300 hover:border-slate-500'
+                  }`}
+                >
+                  <span dir="ltr">{preset}</span>
+                </button>
+              ))}
+              <input
+                aria-label="الگوی آزمایش ۱ تا ۵ رقم"
+                type="text"
+                dir="ltr"
+                maxLength={5}
+                value={scalePattern}
+                onChange={(e) => {
+                  setScalePattern(e.target.value.replace(/[^0-9]/g, ''));
                   onCompleteStep();
                 }}
-                className={`text-right rounded-xl border p-3.5 space-y-1.5 transition-colors min-h-[92px] ${
-                  active
-                    ? 'border-sky-400 bg-sky-500/15'
-                    : 'border-slate-800 bg-[#0B1120] hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 text-xs">
-                  <span className="font-semibold text-slate-100 tabular-nums">
-                    {formatFaNumber(item.length)} رقم
-                  </span>
-                  <span className="text-sky-300 font-medium tabular-nums">
-                    {prob > 0.999 ? '> ۹۹٫۹٪' : formatPercentFa(prob, 1)}
-                  </span>
-                </div>
-                <div className="text-base font-bold text-slate-50 tabular-nums">
-                  {item.matches.length > 0 ? (
-                    <span className="text-emerald-300">{formatFaNumber(item.matches.length)} رخداد</span>
-                  ) : (
-                    <span className="text-slate-400">یافت نشد</span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0B1120] p-4 space-y-2.5">
-            <div className="text-xs font-medium text-slate-200">
-              رشد احتمال از ۱۰ تا ۱۰٬۰۰۰ رقم
-            </div>
-            <div dir="ltr">
-              <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-auto" role="img" aria-label="رشد احتمال با طول دنباله">
-                {[0, 0.5, 1].map((tick) => {
-                  const y = yForProb(tick);
-                  return (
-                    <g key={tick}>
-                      <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#1E293B" strokeWidth="1" />
-                      <text x={padL - 8} y={y + 5} textAnchor="end" fill="#CBD5E1" fontSize="14">
-                        {formatFaNumber(Math.round(tick * 100))}٪
-                      </text>
-                    </g>
-                  );
-                })}
-                {LENGTH_TIERS.map((len, idx) => (
-                  <text
-                    key={len}
-                    x={xForLen(len)}
-                    y={chartH - 12}
-                    textAnchor="middle"
-                    fill={idx === tierIndex ? '#38BDF8' : '#CBD5E1'}
-                    fontSize="14"
-                    fontWeight={idx === tierIndex ? '700' : '400'}
-                  >
-                    {formatFaNumber(len)}
-                  </text>
-                ))}
-                <path d={pathD} fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinejoin="round" />
-                {tierCurve.map((pt, idx) => (
-                  <circle
-                    key={pt.sequenceLength}
-                    cx={xForLen(pt.sequenceLength)}
-                    cy={yForProb(pt.exactProbability)}
-                    r={idx === tierIndex ? 6.5 : 4.5}
-                    fill={idx === tierIndex ? '#10B981' : '#38BDF8'}
-                    stroke="#0B1120"
-                    strokeWidth="2"
-                  />
-                ))}
-              </svg>
+                className="w-28 rounded-xl border border-slate-700 bg-[#10182B] px-3 py-2 text-sm font-mono text-amber-300 min-h-[40px]"
+              />
             </div>
           </div>
 
-          <div className="lg:col-span-7 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-              <span>
-                رشد زنده دنباله: <strong className="text-sky-300 tabular-nums">{formatFaNumber(streamLen)}</strong> از {formatFaNumber(MAX_STREAM_LENGTH)} رقم
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (streamLen >= MAX_STREAM_LENGTH) setStreamLen(120);
+                setIsStreaming((p) => !p);
+                onCompleteStep();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[40px]"
+            >
+              {isStreaming ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+              <span>{isStreaming ? 'توقف تولید رقم‌ها' : 'رشد زنده دنباله'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsStreaming(false);
+                setStreamLen((c) => Math.min(MAX_STREAM_LENGTH, c + 300));
+                onCompleteStep();
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#10182B] px-3 py-2 text-xs text-slate-200 hover:border-slate-500 min-h-[40px]"
+            >
+              <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+{formatFaNumber(300)} رقم</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsStreaming(false);
+                setStreamLen(180);
+                onCompleteStep();
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-transparent px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 min-h-[40px]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ابتدا</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Live Growing Digit Strip */}
+        <div className="rounded-xl border border-slate-800 bg-[#0D1528] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <span className="text-slate-200">
+              دنباله فعلی روی صفحه: <strong className="text-sky-300 tabular-nums">{formatFaNumber(streamLen)}</strong> از {formatFaNumber(MAX_STREAM_LENGTH)} رقمِ نمایشی
+            </span>
+            {streamMatches.length > 0 ? (
+              <span className="text-emerald-300 font-semibold">
+                <span dir="ltr" className="font-mono text-white mx-1">{activeScalePattern}</span>
+                {formatFaNumber(streamMatches.length)} بار پیدا شد (نخستین بار در رقم {formatFaNumber(streamMatches[0] + 1)})
               </span>
-              <div className="flex flex-wrap gap-2">
+            ) : (
+              <span className="text-amber-300 font-medium">
+                تا رقم {formatFaNumber(streamLen)} هنوز دیده نشده — جلوتر برو!
+              </span>
+            )}
+          </div>
+
+          <DigitHighlighter
+            digits={previewSlice}
+            pattern={activeScalePattern}
+            matchIndices={previewMatches}
+            maxDisplayChars={360}
+            startPosition1Based={previewWindowStart + 1}
+          />
+        </div>
+
+        {/* Visual Contrast: Short Finite -> Large Finite -> Unbounded Infinite */}
+        <div className="space-y-2.5">
+          <div className="text-xs font-medium text-slate-300">
+            مقایسه برای همین الگوی <span dir="ltr" className="font-mono text-amber-300">{activeScalePattern}</span> در طول‌های مختلف:
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+            {tierResults.map((item, idx) => {
+              const prob = tierCurve[idx].exactProbability;
+              const active = idx === tierIndex;
+              return (
                 <button
+                  key={item.length}
                   type="button"
                   onClick={() => {
-                    if (streamLen >= MAX_STREAM_LENGTH) setStreamLen(100);
-                    setIsStreaming((p) => !p);
+                    setTierIndex(idx);
                     onCompleteStep();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition-colors min-h-[36px]"
+                  className={`text-right rounded-xl border p-3 space-y-1.5 transition-colors min-h-[96px] ${
+                    active
+                      ? 'border-sky-400 bg-sky-500/15'
+                      : 'border-slate-800 bg-[#10182B] hover:border-slate-600'
+                  }`}
                 >
-                  {isStreaming ? (
-                    <>
-                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>توقف</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>ادامه دنباله</span>
-                    </>
-                  )}
+                  <div className="flex items-center justify-between gap-1 text-xs">
+                    <span className="font-semibold text-slate-100 tabular-nums">
+                      {formatFaNumber(item.length)} رقم
+                    </span>
+                    <span className="text-sky-300 font-medium tabular-nums">
+                      {prob > 0.999 ? '> ۹۹٫۹٪' : formatPercentFa(prob, 1)}
+                    </span>
+                  </div>
+                  <div className="text-sm font-bold tabular-nums">
+                    {item.matches.length > 0 ? (
+                      <span className="text-emerald-300">{formatFaNumber(item.matches.length)} رخداد</span>
+                    ) : (
+                      <span className="text-slate-400">دیده نشد</span>
+                    )}
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full bg-sky-400 rounded-full transition-all"
+                      style={{ width: `${Math.max(2, Math.round(prob * 100))}%` }}
+                    />
+                  </div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsStreaming(false);
-                    setStreamLen((c) => Math.min(MAX_STREAM_LENGTH, c + 300));
-                    onCompleteStep();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 text-xs text-slate-200 hover:border-slate-500 min-h-[36px]"
-                >
-                  <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>+{formatFaNumber(300)}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsStreaming(false);
-                    setStreamLen(100);
-                    onCompleteStep();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-transparent px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 min-h-[36px]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>ابتدا</span>
-                </button>
+              );
+            })}
+
+            {/* Distinct Unbounded Infinity Box */}
+            <div className="col-span-2 lg:col-span-1 rounded-xl border border-dashed border-sky-400/60 bg-sky-500/10 p-3 flex flex-col justify-between min-h-[96px]">
+              <div className="flex items-center justify-between gap-1 text-xs text-sky-300 font-bold">
+                <span>دنباله بی‌نهایت</span>
+                <InfinityIcon className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="text-xs text-slate-100 leading-snug">
+                احتمال ۱ («تقریباً به‌طور قطع» بالاخره ظاهر می‌شود)
               </div>
             </div>
-
-            <div className="text-xs text-slate-200">
-              {streamMatches.length > 0 ? (
-                <span className="text-emerald-300 font-medium">
-                  تا این طول، الگوی <span dir="ltr" className="font-mono text-white">{activeScalePattern}</span>{' '}
-                  {formatFaNumber(streamMatches.length)} بار پیدا شده است (نخستین جا: رقم {formatFaNumber(streamMatches[0] + 1)}).
-                </span>
-              ) : (
-                <span className="text-amber-300 font-medium">
-                  تا رقم {formatFaNumber(streamLen)} هنوز نیامده؛ دنباله را جلو ببرید.
-                </span>
-              )}
-            </div>
-
-            <DigitHighlighter
-              digits={previewSlice}
-              pattern={activeScalePattern}
-              matchIndices={previewMatches}
-              maxDisplayChars={400}
-              startPosition1Based={previewWindowStart + 1}
-            />
           </div>
+        </div>
+
+        {/* Scientific Honesty Boundary Callout */}
+        <div className="rounded-xl border border-sky-500/35 bg-[#10182B] p-4 space-y-2 text-sm text-slate-200 leading-relaxed">
+          <div className="font-bold text-sky-300">دو مرز مهم که نباید قاطی شوند</div>
+          <p>
+            در یک دنباله نامتناهی با ارقام مستقل و هم‌شانس، <strong className="text-white">هر الگوی محدودی</strong> (از ۳ رقم تا تاریخ تولد ۸ رقمی) بالاخره با احتمال ۱ پدیدار می‌شود — بدون آنکه زمان مشخصی را تضمین کند.
+          </p>
+          <p className="text-xs sm:text-sm text-amber-200">
+            توجه: هیچ آزمایشی روی صفحه نمایش نمی‌تواند «بی‌نهایت» را اجرا کند؛ هر صفحه متناهی است. این نتیجه یک <strong>حکم ریاضی درباره دنباله تصادفیِ بی‌انتها</strong> است و به‌خودی‌خود برای هر عدد بی‌نهایتِ دلخواه ثابت‌شده محسوب نمی‌شود.
+          </p>
         </div>
       </section>
 
-      {/* Theorem + explicit boundary warning */}
-      <section className="rounded-xl border border-sky-500/35 bg-sky-500/10 p-4 sm:p-5 space-y-2 text-sm text-slate-100 leading-relaxed">
-        <div className="font-bold text-sky-300">نتیجه دقیق درباره دنباله تصادفی بی‌نهایت</div>
-        <p>
-          اگر یک دنباله نامتناهی بسازیم که در آن هر رقم از ۰ تا ۹ <strong className="text-white">مستقل و با شانس برابر (۱ در ۱۰)</strong> انتخاب شود، هر الگوی محدودِ ثابت (چه ۳ رقمی، چه تاریخ تولد ۸ رقمی و چه یک کتاب کامل به‌صورت کد عددی) با احتمال ۱ («تقریباً به‌طور قطع») در آن ظاهر می‌شود.
-        </p>
-        <p className="text-xs sm:text-sm text-amber-200">
-          مرز مهم: این نتیجه فقط درباره <strong>دنباله تصادفی بی‌نهایت</strong> صادق است؛ نه درباره یک برش محدود، و نه به‌خودیِ خود درباره هر عدد بی‌نهایت دلخواه (مگر آنکه تصادفی‌بودن یا نرمال‌بودن آن ثابت شده باشد).
-        </p>
-      </section>
-
-      {/* Part B: Local Birthday/Pattern Encoder AFTER understanding digit patterns */}
-      <section className="rounded-xl border border-slate-800 bg-[#10182B] p-4 sm:p-6 space-y-4">
+      {/* Beat 2: Local Personal Pattern Encoder */}
+      <section className="rounded-2xl border border-slate-800 bg-[#10182B] p-4 sm:p-6 space-y-4">
         <div className="space-y-1">
-          <h2 className="text-base sm:text-lg font-bold text-slate-100">
-            حالا الگوی شخصی خودتان را به رقم تبدیل کنید تا در بخش بعد در عدد پی آزمایشش کنیم
+          <h2 className="text-base sm:text-lg font-bold text-slate-50">
+            تاریخ تولد یا عدد دلخواه خودت را به الگو تبدیل کن
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300">
-            هر تاریخ یا کدی در نهایت به یک رشته کوتاه از ارقام تبدیل می‌شود؛ هر رقم اضافه‌تر، تعداد حالت‌ها را ۱۰ برابر می‌کند.
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            بیایید یک تاریخ یا عدد واقعی بسازیم تا در گام بعدی آن را درون ارقام واقعی عدد <span dir="ltr" className="font-mono text-sky-300">π</span> آزمایش کنیم.
           </p>
         </div>
 
@@ -572,7 +532,7 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
                 setKind(tab.id);
                 onCompleteStep();
               }}
-              className={`rounded-lg border px-3 py-2 text-xs sm:text-sm font-medium transition-colors min-h-[40px] ${
+              className={`rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors min-h-[40px] ${
                 kind === tab.id
                   ? 'border-sky-400 bg-sky-500/20 text-white'
                   : 'border-slate-700 bg-[#0B1120] text-slate-200 hover:border-slate-500'
@@ -586,7 +546,7 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
         {kind === 'birthday' && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-slate-300">تقویم:</span>
+              <span className="text-xs text-slate-300">نوع تقویم:</span>
               <div className="inline-flex rounded-lg border border-slate-700 bg-[#0B1120] p-1">
                 <button
                   type="button"
@@ -755,7 +715,7 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
         <div className="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
             <span className="text-xs text-slate-300">
-              الگوی خروجی ({formatFaNumber(builtPattern.length)} رقم):
+              الگوی آماده ({formatFaNumber(builtPattern.length)} رقم):
             </span>
             <div dir="ltr" className="text-xl font-mono font-bold text-slate-50">
               {isBuiltPatternReady ? builtPattern : '—'}
@@ -769,7 +729,7 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
               onCompleteStep();
               onTestInPiSearch(builtPattern);
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40 transition-colors min-h-[44px]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40 transition-colors min-h-[44px]"
           >
             <span>امتحان همین الگو در عدد پی</span>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -796,10 +756,56 @@ export const Lesson4InfiniteRandomDigits: React.FC<Lesson4InfiniteRandomDigitsPr
         </div>
       </section>
 
-      <LearnMore title="یک نکته ظریف: شانس الگوی ۶ رقمی با ۸ رقمی چقدر فرق دارد؟">
-        <p>
-          برای مثال، تاریخ کوتاهِ <span dir="ltr" className="font-mono text-sky-300">800102</span> تنها یکی از ۱ میلیون ترکیب ممکن است؛ در حالی که نسخه ۸ رقمی <span dir="ltr" className="font-mono text-amber-300">13800102</span> یکی از ۱۰۰ میلیون حالت است و ۱۰۰ برابر سخت‌تر دیده می‌شود.
+      <LearnMore title="پشت صحنه ریاضی: نمودار رشد از ۱۰ تا ۱۰٬۰۰۰ رقم و فرق ۶ رقم با ۸ رقم">
+        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          برای الگوی <span dir="ltr" className="font-mono text-amber-300">{activeScalePattern}</span>، شانس هر تک‌جایگاه برابر{' '}
+          <strong className="text-slate-100">{formatScientificProbability(singlePosChance)}</strong> است و در طول{' '}
+          <strong className="text-sky-300">{formatFaNumber(selectedTier.length)}</strong> رقم انتخابی بالا، احتمال کلی به{' '}
+          <strong className="text-emerald-300">
+            {selectedCurvePt.exactProbability > 0.999 ? 'بیش از ۹۹٫۹٪' : formatPercentFa(selectedCurvePt.exactProbability, 2)}
+          </strong>{' '}
+          می‌رسد. به همین دلیل، تاریخ ۶ رقمی (<span dir="ltr" className="font-mono">800102</span>) یک از ۱ میلیون است و تاریخ ۸ رقمی (<span dir="ltr" className="font-mono">13800102</span>) ۱۰۰ برابر سخت‌تر دیده می‌شود.
         </p>
+        <div dir="ltr" className="pt-2">
+          <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-auto max-w-md mx-auto" role="img" aria-label="رشد احتمال با طول دنباله">
+            {[0, 0.5, 1].map((tick) => {
+              const y = yForProb(tick);
+              return (
+                <g key={tick}>
+                  <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#1E293B" strokeWidth="1" />
+                  <text x={padL - 8} y={y + 5} textAnchor="end" fill="#CBD5E1" fontSize="13">
+                    {formatFaNumber(Math.round(tick * 100))}٪
+                  </text>
+                </g>
+              );
+            })}
+            {LENGTH_TIERS.map((len, idx) => (
+              <text
+                key={len}
+                x={xForLen(len)}
+                y={chartH - 12}
+                textAnchor="middle"
+                fill={idx === tierIndex ? '#38BDF8' : '#CBD5E1'}
+                fontSize="13"
+                fontWeight={idx === tierIndex ? '700' : '400'}
+              >
+                {formatFaNumber(len)}
+              </text>
+            ))}
+            <path d={pathD} fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinejoin="round" />
+            {tierCurve.map((pt, idx) => (
+              <circle
+                key={pt.sequenceLength}
+                cx={xForLen(pt.sequenceLength)}
+                cy={yForProb(pt.exactProbability)}
+                r={idx === tierIndex ? 6.5 : 4.5}
+                fill={idx === tierIndex ? '#10B981' : '#38BDF8'}
+                stroke="#0B1120"
+                strokeWidth="2"
+              />
+            ))}
+          </svg>
+        </div>
       </LearnMore>
     </article>
   );

@@ -43,7 +43,7 @@ export const LAB_LESSONS: LessonMeta[] = [
   {
     step: 6,
     lessonNumber: 5,
-    shortTitle: 'حالا نوبت عدد پی',
+    shortTitle: 'نوبت عدد پی',
     questionTitle: 'درباره ارقام عدد پی چه می‌دانیم و چه نمی‌دانیم؟',
   },
   {
