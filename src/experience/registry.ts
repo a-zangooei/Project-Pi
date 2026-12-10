@@ -89,10 +89,12 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     orderInChapter: 1,
     title: 'پرسش آغازین',
     prompt: 'آیا تاریخ تولد شما ممکن است در عددهای تصادفی پیدا شود؟',
-    presentation: 'stage',
+    presentation: 'centered',
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'شروع با یک سکه معمولی',
+    hideDefaultFooterNext: true,
     transition: { effect: 'fade', durationMs: 220 },
   },
   {
@@ -105,6 +107,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'سراغ دنباله ارقام برویم',
     transition: { effect: 'slide', durationMs: 240 },
   },
   {
@@ -117,6 +120,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'حالا بی‌نهایت را وارد کنیم',
     transition: { effect: 'slide', durationMs: 240 },
   },
   {
@@ -129,6 +133,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'سراغ دنباله تصادفی بی‌نهایت',
     transition: { effect: 'slide', durationMs: 240 },
   },
   {
@@ -141,6 +146,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'نوبت عدد پی است',
     transition: { effect: 'slide', durationMs: 240 },
   },
   {
@@ -153,6 +159,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     completionMode: 'interaction',
     canRevisit: true,
     supportsReset: true,
+    continueLabel: 'جمع‌بندی: الگو یا معنا؟',
     transition: { effect: 'slide', durationMs: 240 },
   },
   {

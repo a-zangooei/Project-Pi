@@ -21,7 +21,12 @@ export type SceneId = string;
 
 export type SceneTransitionDirection = 'forward' | 'backward' | 'jump' | 'reset';
 
-export type ScenePresentationMode = 'stage' | 'immersive' | 'focused';
+export type ScenePresentationMode =
+  | 'stage'
+  | 'centered'
+  | 'split'
+  | 'immersive'
+  | 'focused';
 
 export type SceneCompletionMode = 'immediate' | 'interaction' | 'explicit';
 
@@ -44,6 +49,12 @@ export interface SceneMetadata {
   readonly completionMode?: SceneCompletionMode;
   readonly canRevisit?: boolean;
   readonly supportsReset?: boolean;
+  /** Optional natural Persian label for contextual continuation */
+  readonly continueLabel?: string;
+  /** Optional natural Persian label for returning to previous scene */
+  readonly backLabel?: string;
+  /** When true, the scene manages its own primary forward transition CTA inline */
+  readonly hideDefaultFooterNext?: boolean;
   readonly transition?: SceneTransitionConfig;
 }
 

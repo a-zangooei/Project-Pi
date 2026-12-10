@@ -305,3 +305,39 @@ test('Pi teaser slice matches verified 100k dataset exactly', () => {
   );
   assert.ok(PI_TEASER_SLICE_28158.includes('800102'));
 });
+
+test('Scene metadata supports Phase 2 presentation modes and contextual labels', () => {
+  const ch0 = defaultSceneRegistry.getSceneById('ch0-opening-main');
+  assert.ok(ch0);
+  assert.equal(ch0.presentation, 'centered');
+  assert.equal(ch0.hideDefaultFooterNext, true);
+  assert.ok(ch0.continueLabel && ch0.continueLabel.length > 0);
+
+  const customReg = createSceneRegistry(
+    [
+      {
+        id: 'ch0-opening',
+        stepNumber: 1,
+        lessonNumber: 0,
+        shortTitle: 'آغاز',
+        questionTitle: 'سوال',
+        sceneIds: ['split-demo'],
+      },
+    ],
+    [
+      {
+        id: 'split-demo',
+        chapterId: 'ch0-opening',
+        orderInChapter: 1,
+        title: 'صحنه دوتایی',
+        presentation: 'split',
+        continueLabel: 'ادامه آزمایش',
+        backLabel: 'بازگشت',
+      },
+    ]
+  );
+  const splitScene = customReg.getSceneById('split-demo');
+  assert.equal(splitScene?.presentation, 'split');
+  assert.equal(splitScene?.continueLabel, 'ادامه آزمایش');
+  assert.equal(splitScene?.backLabel, 'بازگشت');
+});

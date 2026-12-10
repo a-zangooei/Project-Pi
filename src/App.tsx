@@ -21,7 +21,7 @@ function ExperienceShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div id="lab-top" className="min-h-screen flex flex-col bg-[#0B1120] text-slate-100">
+    <div id="lab-top" className="min-h-screen flex flex-col bg-[#0A0E17] text-[#F4F1EA]">
       <Header
         seed={state.experiment.seed}
         onSelectStep={goToStep}
@@ -47,12 +47,12 @@ function ExperienceShell() {
         <SceneFooterNav />
       </main>
 
-      <footer className="border-t border-slate-800/80 bg-[#0B1120] py-5 px-4 sm:px-6">
-        <div className="mx-auto max-w-4xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-300">
+      <footer className="border-t border-slate-800/60 bg-[#0A0E17] py-5 px-4 sm:px-6">
+        <div className="mx-auto max-w-4xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#939CAD]">
           <p>
             تمامی محاسبات، شبیه‌سازی‌ها و جستجوها به‌صورت محلی در مرورگر شما انجام می‌شود.
           </p>
-          <span className="shrink-0 text-slate-400">
+          <span className="shrink-0 text-[#939CAD]">
             بدون سرور · بدون ثبت اطلاعات شخصی
           </span>
         </div>

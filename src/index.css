@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+:root {
+  /* Core Stage Palette — Restrained Midnight Ink & Warm Paper Text */
+  --pi-stage-bg: #0A0E17;
+  --pi-stage-surface: #111726;
+  --pi-stage-well: #070A12;
+  --pi-stage-border: rgba(148, 163, 184, 0.16);
+  --pi-stage-border-strong: rgba(148, 163, 184, 0.30);
+
+  /* Ink Hierarchy */
+  --pi-ink-primary: #F4F1EA;
+  --pi-ink-secondary: #C7CDD8;
+  --pi-ink-muted: #939CAD;
+
+  /* Semantic Meaning Accents */
+  --pi-accent-active: #38BDF8;
+  --pi-accent-active-bg: rgba(56, 189, 248, 0.12);
+  --pi-accent-discovery: #FBBF24;
+  --pi-accent-discovery-bg: rgba(251, 191, 36, 0.14);
+  --pi-accent-correct: #34D399;
+  --pi-accent-correct-bg: rgba(52, 211, 153, 0.14);
+  --pi-accent-caution: #FB7185;
+  --pi-accent-caution-bg: rgba(251, 113, 133, 0.13);
+}
+
 @layer base {
   html {
     font-family: "Vazirmatn", Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -8,10 +32,10 @@
   }
 
   body {
-    background-color: #0B1120;
-    color: #F1F5F9;
+    background-color: var(--pi-stage-bg);
+    color: var(--pi-ink-primary);
     overflow-x: hidden;
-    line-height: 1.75;
+    line-height: 1.8;
   }
 
   code,
@@ -22,6 +46,7 @@
   }
 }
 
+/* Numeric & Directional Utilities */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -35,6 +60,78 @@
   text-wrap: balance;
 }
 
+/* Persian RTL Typographic Roles */
+.type-scene-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--pi-accent-active);
+  letter-spacing: 0.01em;
+}
+
+.type-scene-title {
+  font-size: clamp(1.375rem, 1.15rem + 1.1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--pi-ink-primary);
+  text-wrap: balance;
+}
+
+.type-narrative {
+  font-size: clamp(0.975rem, 0.94rem + 0.22vw, 1.08rem);
+  font-weight: 400;
+  line-height: 1.9;
+  color: var(--pi-ink-secondary);
+  max-width: 64ch;
+}
+
+.type-prompt {
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.125rem);
+  font-weight: 600;
+  line-height: 1.65;
+  color: var(--pi-ink-primary);
+}
+
+.type-instruction {
+  font-size: 0.84rem;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--pi-ink-muted);
+}
+
+.type-result {
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.85;
+  color: var(--pi-ink-primary);
+}
+
+.type-note {
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.8;
+  color: var(--pi-ink-secondary);
+}
+
+.type-mono-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stage Surface Utilities (restrained, non-bloated) */
+.stage-well {
+  background-color: var(--pi-stage-well);
+  border: 1px solid var(--pi-stage-border);
+}
+
+.stage-surface {
+  background-color: var(--pi-stage-surface);
+  border: 1px solid var(--pi-stage-border);
+}
+
+/* Purposeful Interactive Animations */
 @keyframes coinSpin {
   0% {
     transform: translateY(0) scaleX(1) scale(1);
@@ -52,12 +149,24 @@
 
 @keyframes softReveal {
   0% {
-    opacity: 0.75;
-    transform: translateY(4px);
+    opacity: 0;
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes digitDiscoveryPop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -99,7 +208,11 @@
 }
 
 .animate-soft-reveal {
-  animation: softReveal 0.18s ease-out;
+  animation: softReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-digit-pop {
+  animation: digitDiscoveryPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-scene-fade {

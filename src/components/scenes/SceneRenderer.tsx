@@ -33,7 +33,7 @@ class SceneErrorBoundary extends Component<
       return (
         <div
           role="alert"
-          className="rounded-2xl border border-amber-500/40 bg-[#10182B] p-6 text-center space-y-3"
+          className="rounded-xl border border-amber-400/35 bg-[#111726] p-6 text-center space-y-3"
         >
           <p className="text-sm text-amber-200">
             در بارگذاری این صحنه مشکلی پیش آمد.
@@ -44,7 +44,7 @@ class SceneErrorBoundary extends Component<
               this.setState({ hasError: false });
               this.props.onRetry();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 min-h-[40px]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 min-h-[44px]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>تلاش دوباره</span>
@@ -60,7 +60,7 @@ const SceneLoadingFallback: React.FC = () => (
   <div
     role="status"
     aria-label="در حال آماده‌سازی صحنه"
-    className="rounded-2xl border border-slate-800/80 bg-[#0E1629]/60 p-8 min-h-[260px] flex items-center justify-center text-sm text-slate-300"
+    className="rounded-xl border border-slate-800/70 bg-[#111726]/40 p-8 min-h-[260px] flex items-center justify-center text-sm text-[#939CAD]"
   >
     در حال آماده‌سازی صحنه...
   </div>
