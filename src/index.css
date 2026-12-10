@@ -61,12 +61,57 @@
   }
 }
 
+@keyframes sceneEnterFade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sceneEnterForward {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sceneEnterBackward {
+  0% {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .animate-coin-spin {
   animation: coinSpin 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-soft-reveal {
   animation: softReveal 0.18s ease-out;
+}
+
+.animate-scene-fade {
+  animation: sceneEnterFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-scene-forward {
+  animation: sceneEnterForward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-scene-backward {
+  animation: sceneEnterBackward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

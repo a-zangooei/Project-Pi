@@ -14,6 +14,8 @@ export const MAX_PATTERN_LENGTH = 6;
 export interface LabUrlState {
   seed: string;
   step: number;
+  /** Optional scene identifier within the experience */
+  scene?: string;
   /** Optional probability lab configuration */
   patternLength?: number;
   sequenceLength?: number;
@@ -36,6 +38,14 @@ export function clampRunNumber(rawRun: number): number {
   return Math.max(1, Math.min(9999, Math.floor(rawRun)));
 }
 
+export function sanitizeSceneParam(rawScene: string | null | undefined): string | undefined {
+  if (!rawScene) return undefined;
+  const trimmed = rawScene.trim();
+  if (!trimmed || trimmed.length > 64) return undefined;
+  if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 export function parseLabUrlParams(search: string): LabUrlState {
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const rawSeed = params.get('seed');
@@ -52,6 +62,11 @@ export function parseLabUrlParams(search: string): LabUrlState {
   }
 
   const state: LabUrlState = { seed, step };
+
+  const sceneParam = sanitizeSceneParam(params.get('scene'));
+  if (sceneParam) {
+    state.scene = sceneParam;
+  }
 
   const kParam = params.get('k');
   if (kParam !== null && kParam.trim() !== '') {
@@ -99,6 +114,11 @@ export function buildShareableUrl(
   const params = new URLSearchParams();
   params.set('seed', normalizeSeed(state.seed));
   params.set('step', String(clampStep(state.step)));
+
+  const cleanScene = sanitizeSceneParam(state.scene);
+  if (cleanScene) {
+    params.set('scene', cleanScene);
+  }
 
   if (state.patternLength !== undefined) {
     params.set('k', String(clampPatternLength(state.patternLength)));

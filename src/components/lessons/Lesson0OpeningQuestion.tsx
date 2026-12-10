@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { PI_DECIMAL_DIGITS } from '../../data/piDigits';
+import { PI_TEASER_SLICE_28158 } from '../../data/piTeaser';
 
 interface Lesson0OpeningQuestionProps {
   onCompleteStep: () => void;
@@ -12,7 +12,7 @@ type IntuitionChoice = 'impossible' | 'maybe-long' | 'inevitable';
 // Show a real stretch around position 28158 where '800102' naturally drifts into view!
 const STREAM_WINDOW_WIDTH = 20;
 const HIGHLIGHT_PATTERN = '800102';
-const TEASER_STREAM = PI_DECIMAL_DIGITS.slice(28158, 28215);
+const TEASER_STREAM = PI_TEASER_SLICE_28158;
 
 const INTUITION_REPLIES: Record<IntuitionChoice, { title: string; body: string }> = {
   impossible: {

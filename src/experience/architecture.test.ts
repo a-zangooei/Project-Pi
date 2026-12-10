@@ -1,0 +1,307 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { PI_DECIMAL_DIGITS } from '../data/piDigits';
+import {
+  PI_TEASER_END_INDEX,
+  PI_TEASER_SLICE_28158,
+  PI_TEASER_START_INDEX,
+} from '../data/piTeaser';
+import { buildShareableUrl, parseLabUrlParams, sanitizeSceneParam } from '../lib/urlState';
+import {
+  CHAPTER_DEFINITIONS,
+  createSceneRegistry,
+  defaultSceneRegistry,
+} from './registry';
+import {
+  createInitialEngineState,
+  markSceneCompleted,
+  resetEntireExperience,
+  restartChapter,
+  restartScene,
+  setIsolatedSceneState,
+  transitionToNextScene,
+  transitionToPrevScene,
+  transitionToScene,
+  validateSceneTransition,
+} from './flowEngine';
+import {
+  hydrateInitialExperienceState,
+  LEGACY_STORAGE_COMPLETED_KEY,
+  LEGACY_STORAGE_STEP_KEY,
+  loadPersistedProgress,
+  savePersistedProgress,
+  savePersistedSeed,
+  type StorageAdapter,
+} from './persistence';
+import type { ChapterDefinition, SceneMetadata } from './types';
+
+function createMemoryStorage(initial: Record<string, string> = {}): StorageAdapter {
+  const map = new Map<string, string>(Object.entries(initial));
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+function createMultiSceneFixtureRegistry() {
+  const chapters: ChapterDefinition[] = [
+    {
+      id: 'ch0-opening',
+      stepNumber: 1,
+      lessonNumber: 0,
+      shortTitle: 'بخش ۱',
+      questionTitle: 'سوال ۱',
+      sceneIds: ['c0-s1', 'c0-s2'],
+    },
+    {
+      id: 'ch1-coin',
+      stepNumber: 2,
+      lessonNumber: 1,
+      shortTitle: 'بخش ۲',
+      questionTitle: 'سوال ۲',
+      sceneIds: ['c1-s1', 'c1-s2'],
+    },
+  ];
+  const scenes: SceneMetadata[] = [
+    {
+      id: 'c0-s1',
+      chapterId: 'ch0-opening',
+      orderInChapter: 1,
+      title: 'صحنه اول',
+      canRevisit: false,
+    },
+    {
+      id: 'c0-s2',
+      chapterId: 'ch0-opening',
+      orderInChapter: 2,
+      title: 'صحنه دوم',
+      canRevisit: true,
+    },
+    {
+      id: 'c1-s1',
+      chapterId: 'ch1-coin',
+      orderInChapter: 1,
+      title: 'صحنه سوم',
+      canRevisit: true,
+    },
+    {
+      id: 'c1-s2',
+      chapterId: 'ch1-coin',
+      orderInChapter: 2,
+      title: 'صحنه چهارم',
+      canRevisit: true,
+    },
+  ];
+  return createSceneRegistry(chapters, scenes);
+}
+
+test('Scene registration, lookup, and validation errors', () => {
+  assert.equal(defaultSceneRegistry.chapters.length, 7);
+  assert.equal(defaultSceneRegistry.scenes.length, 7);
+  assert.equal(
+    defaultSceneRegistry.getFirstSceneOfStep(6)?.id,
+    'ch5-pi-main'
+  );
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-main'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('does-not-exist'), false);
+
+  assert.throws(() =>
+    createSceneRegistry(CHAPTER_DEFINITIONS, [
+      {
+        id: 'dup',
+        chapterId: 'ch0-opening',
+        orderInChapter: 1,
+        title: 'A',
+      },
+      {
+        id: 'dup',
+        chapterId: 'ch0-opening',
+        orderInChapter: 2,
+        title: 'B',
+      },
+    ])
+  );
+
+  assert.throws(() =>
+    createSceneRegistry(CHAPTER_DEFINITIONS, [
+      {
+        id: 'orphan',
+        chapterId: 'non-existent' as ChapterDefinition['id'],
+        orderInChapter: 1,
+        title: 'Orphan',
+      },
+    ])
+  );
+});
+
+test('Multi-scene chapter navigation, adjacency, and valid/invalid transitions', () => {
+  const reg = createMultiSceneFixtureRegistry();
+  let state = createInitialEngineState(undefined, reg);
+
+  assert.equal(state.navigation.currentSceneId, 'c0-s1');
+  assert.deepEqual(reg.getScenePositionInChapter('c0-s2'), { index: 2, total: 2 });
+
+  // Invalid transitions
+  assert.equal(validateSceneTransition(state, 'unknown', reg).valid, false);
+  assert.equal(validateSceneTransition(state, 'c0-s1', reg).valid, false);
+
+  // Move forward across scenes and chapter boundary
+  state = transitionToNextScene(state, reg);
+  assert.equal(state.navigation.currentSceneId, 'c0-s2');
+  assert.equal(state.navigation.transitionDirection, 'forward');
+
+  // c0-s1 has canRevisit: false and was NOT completed -> backward transition blocked
+  const blockedCheck = validateSceneTransition(state, 'c0-s1', reg);
+  assert.equal(blockedCheck.valid, false);
+
+  // Once marked completed, revisiting c0-s1 becomes valid
+  state = markSceneCompleted(state, 'c0-s1', reg);
+  const allowedCheck = validateSceneTransition(state, 'c0-s1', reg);
+  assert.equal(allowedCheck.valid, true);
+  assert.equal(allowedCheck.direction, 'backward');
+
+  // Advance across chapter boundary to ch1-coin
+  state = transitionToNextScene(state, reg);
+  assert.equal(state.navigation.currentChapterId, 'ch1-coin');
+  assert.equal(state.navigation.currentSceneId, 'c1-s1');
+
+  state = transitionToNextScene(state, reg);
+  assert.equal(state.navigation.currentSceneId, 'c1-s2');
+
+  // Clamped at end
+  const atEnd = transitionToNextScene(state, reg);
+  assert.equal(atEnd.navigation.currentSceneId, 'c1-s2');
+
+  // Previous navigation
+  state = transitionToPrevScene(state, reg);
+  assert.equal(state.navigation.currentSceneId, 'c1-s1');
+  assert.equal(state.navigation.transitionDirection, 'backward');
+});
+
+test('Chapter completion requires all scenes in chapter to be completed', () => {
+  const reg = createMultiSceneFixtureRegistry();
+  let state = createInitialEngineState(undefined, reg);
+
+  state = markSceneCompleted(state, 'c0-s1', reg);
+  assert.deepEqual(state.progress.completedSceneIds, ['c0-s1']);
+  assert.deepEqual(state.progress.completedChapterIds, []);
+
+  state = markSceneCompleted(state, 'c0-s2', reg);
+  assert.deepEqual(state.progress.completedSceneIds, ['c0-s1', 'c0-s2']);
+  assert.deepEqual(state.progress.completedChapterIds, ['ch0-opening']);
+});
+
+test('Scene state isolation and restart behavior', () => {
+  const reg = createMultiSceneFixtureRegistry();
+  let state = createInitialEngineState(undefined, reg);
+
+  state = setIsolatedSceneState(state, 'c0-s1', { guess: 'yes', flips: 3 }, reg);
+  state = setIsolatedSceneState(state, 'c0-s2', { slider: 42 }, reg);
+  state = setIsolatedSceneState(state, 'c1-s1', { query: '1415' }, reg);
+
+  // Unknown scene state update is ignored
+  const unchanged = setIsolatedSceneState(state, 'missing-scene', { x: 1 }, reg);
+  assert.equal(unchanged, state);
+
+  // Restarting a single scene clears only that scene's temporary state
+  state = restartScene(state, 'c0-s1', reg);
+  assert.equal(state.sceneStates['c0-s1'], undefined);
+  assert.deepEqual(state.sceneStates['c0-s2'], { slider: 42 });
+  assert.deepEqual(state.sceneStates['c1-s1'], { query: '1415' });
+  assert.equal(state.navigation.transitionDirection, 'reset');
+
+  // Restarting a chapter clears all scenes in that chapter, preserves other chapters
+  state = transitionToScene(state, 'c0-s2', reg);
+  state = restartChapter(state, 'ch0-opening', reg);
+  assert.equal(state.navigation.currentSceneId, 'c0-s1');
+  assert.equal(state.sceneStates['c0-s2'], undefined);
+  assert.deepEqual(state.sceneStates['c1-s1'], { query: '1415' });
+
+  // Resetting entire experience clears all progress, scene states, and increments resetNonce
+  state = markSceneCompleted(state, 'c1-s1', reg);
+  const prevNonce = state.experiment.resetNonce;
+  state = resetEntireExperience(state, reg);
+  assert.equal(state.navigation.currentSceneId, 'c0-s1');
+  assert.deepEqual(state.progress.completedSceneIds, []);
+  assert.deepEqual(state.progress.completedChapterIds, []);
+  assert.deepEqual(state.sceneStates, {});
+  assert.equal(state.experiment.resetNonce, prevNonce + 1);
+});
+
+test('Progress persistence, legacy migration, and URL hydration precedence', () => {
+  const storage = createMemoryStorage();
+
+  // Save and restore v3 progress
+  savePersistedSeed('SEED-99', storage);
+  savePersistedProgress(
+    {
+      completedSceneIds: ['ch0-opening-main', 'ch1-coin-main'],
+      completedChapterIds: ['ch0-opening', 'ch1-coin'],
+      lastVisitedSceneId: 'ch2-digits-main',
+      lastUpdatedAt: 123456,
+    },
+    storage
+  );
+
+  const loaded = loadPersistedProgress(storage);
+  assert.ok(loaded);
+  assert.equal(loaded.lastVisitedSceneId, 'ch2-digits-main');
+  assert.deepEqual(loaded.completedSceneIds, ['ch0-opening-main', 'ch1-coin-main']);
+
+  // Without URL params, hydrates from saved session and flags resumedFromSavedProgress
+  const resumed = hydrateInitialExperienceState('', storage);
+  assert.equal(resumed.resumedFromSavedProgress, true);
+  assert.equal(resumed.state.navigation.currentSceneId, 'ch2-digits-main');
+  assert.equal(resumed.state.experiment.seed, 'SEED-99');
+
+  // With explicit URL params, URL takes precedence over saved location/seed while keeping completed progress
+  const fromUrl = hydrateInitialExperienceState('?seed=SHARE1&step=6&n=2000', storage);
+  assert.equal(fromUrl.resumedFromSavedProgress, false);
+  assert.equal(fromUrl.state.navigation.currentSceneId, 'ch5-pi-main');
+  assert.equal(fromUrl.state.experiment.seed, 'SHARE1');
+  assert.equal(fromUrl.state.experiment.probConfig.sequenceLength, 2000);
+  assert.deepEqual(fromUrl.state.progress.completedChapterIds, ['ch0-opening', 'ch1-coin']);
+
+  // Legacy v2 localStorage migration
+  const legacyStorage = createMemoryStorage({
+    [LEGACY_STORAGE_STEP_KEY]: '4',
+    [LEGACY_STORAGE_COMPLETED_KEY]: JSON.stringify([1, 2]),
+  });
+  const migrated = loadPersistedProgress(legacyStorage);
+  assert.ok(migrated);
+  assert.equal(migrated.lastVisitedSceneId, 'ch3-infinity-main');
+  assert.deepEqual(migrated.completedChapterIds, ['ch0-opening', 'ch1-coin']);
+});
+
+test('URL state supports optional scene param safely and preserves backward compatibility', () => {
+  const parsed = parseLabUrlParams('?seed=PI2026&step=2&scene=c1-s2&k=4');
+  assert.equal(parsed.step, 2);
+  assert.equal(parsed.scene, 'c1-s2');
+  assert.equal(parsed.patternLength, 4);
+
+  assert.equal(sanitizeSceneParam('ch1-coin_2'), 'ch1-coin_2');
+  assert.equal(sanitizeSceneParam('bad/scene?x=1'), undefined);
+
+  const urlWithScene = buildShareableUrl(
+    { seed: 'PI2026', step: 2, scene: 'c1-s2' },
+    'https://a-zangooei.github.io/Project-Pi/'
+  );
+  assert.equal(
+    urlWithScene,
+    'https://a-zangooei.github.io/Project-Pi/?seed=PI2026&step=2&scene=c1-s2'
+  );
+});
+
+test('Pi teaser slice matches verified 100k dataset exactly', () => {
+  assert.equal(
+    PI_TEASER_SLICE_28158,
+    PI_DECIMAL_DIGITS.slice(PI_TEASER_START_INDEX, PI_TEASER_END_INDEX)
+  );
+  assert.ok(PI_TEASER_SLICE_28158.includes('800102'));
+});
