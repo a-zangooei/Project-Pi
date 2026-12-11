@@ -108,6 +108,8 @@ export interface SharedExperimentState {
   seed: string;
   probConfig: ProbConfig;
   activeDigitPattern?: string;
+  infinityEventId?: string;
+  streamTargetPattern?: string;
   piSearchQuery: string;
   resetNonce: number;
 }
@@ -124,6 +126,8 @@ export interface ExperienceExperimentActions {
   generateNewSeed: () => void;
   setProbConfig: (cfg: ProbConfig) => void;
   setActiveDigitPattern: (pattern: string) => void;
+  setInfinityEventId: (eventId: string) => void;
+  setStreamTargetPattern: (pattern: string) => void;
   setPiSearchQuery: (query: string) => void;
   investigatePatternInPi: (pattern: string) => void;
 }

@@ -223,8 +223,36 @@
   animation: sceneEnterForward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes tilePopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes infiniteTrackDrift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
 .animate-scene-backward {
   animation: sceneEnterBackward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-tile-pop {
+  animation: tilePopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-infinite-drift {
+  animation: infiniteTrackDrift 16s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

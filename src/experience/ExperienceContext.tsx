@@ -325,6 +325,25 @@ export const ExperienceProvider: React.FC<{
     }));
   }, []);
 
+  const setInfinityEventId = useCallback((eventId: string) => {
+    setState((prev) => ({
+      ...prev,
+      experiment: { ...prev.experiment, infinityEventId: eventId },
+    }));
+  }, []);
+
+  const setStreamTargetPattern = useCallback((pattern: string) => {
+    const cleaned = pattern
+      .replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
+      .replace(/[٠-٩]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
+      .replace(/[^0-9]/g, '')
+      .slice(0, 6);
+    setState((prev) => ({
+      ...prev,
+      experiment: { ...prev.experiment, streamTargetPattern: cleaned },
+    }));
+  }, []);
+
   const setPiSearchQuery = useCallback((query: string) => {
     setState((prev) => ({
       ...prev,
@@ -393,6 +412,8 @@ export const ExperienceProvider: React.FC<{
       generateNewSeed,
       setProbConfig,
       setActiveDigitPattern,
+      setInfinityEventId,
+      setStreamTargetPattern,
       setPiSearchQuery,
       investigatePatternInPi,
     }),
@@ -401,6 +422,8 @@ export const ExperienceProvider: React.FC<{
       generateNewSeed,
       setProbConfig,
       setActiveDigitPattern,
+      setInfinityEventId,
+      setStreamTargetPattern,
       setPiSearchQuery,
       investigatePatternInPi,
     ]

@@ -56,6 +56,8 @@ export function createInitialExperimentState(
       ? { ...overrides.probConfig }
       : { ...DEFAULT_PROB_CONFIG },
     activeDigitPattern: overrides?.activeDigitPattern ?? '123',
+    infinityEventId: overrides?.infinityEventId ?? 'one-in-32',
+    streamTargetPattern: overrides?.streamTargetPattern ?? '777',
     piSearchQuery: overrides?.piSearchQuery ?? DEFAULT_PI_QUERY,
     resetNonce: overrides?.resetNonce ?? 0,
   };
