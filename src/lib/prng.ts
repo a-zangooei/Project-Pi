@@ -19,8 +19,6 @@ export const DEFAULT_SEED = 'PI2026';
 export const PRNG_STREAMS = {
   OPENING_DIGIT_STREAM: 'ch0-opening-digit-stream-v1',
   OPENING_TARGET_PATTERN: 'ch0-opening-target-pattern-v1',
-  OPENING_SAMPLE_LENGTH: 'ch0-opening-sample-length-v1',
-  OPENING_PLANT_POSITION: 'ch0-opening-plant-position-v1',
   ENGLISH_WORD_TRIAL: 'ch6-english-word-trial-v1',
   CH2_FAIR_DIE: 'ch2-fair-die',
   CH2_FAIR_BINARY: 'ch2-fair-binary',

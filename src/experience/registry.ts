@@ -142,7 +142,7 @@ export const SCENE_METADATA_LIST: readonly SceneMetadata[] = [
     chapterId: 'ch0-opening',
     orderInChapter: 1,
     title: 'پرسش آغازین',
-    prompt: 'با یک جریان شبه‌تصادفیِ تولیدشده از Seed شروع می‌کنیم و صادقانه دنبال الگوی هدف می‌گردیم.',
+    prompt: 'اگر رقم‌های تصادفی همین‌طور ادامه پیدا کنند، بالاخره هر الگویی را می‌بینیم؟',
     presentation: 'centered',
     completionMode: 'interaction',
     canRevisit: true,

@@ -594,110 +594,44 @@ export function computeDisjointDecimalMissMetrics(
   };
 }
 
-export interface OpeningStreamExperiment {
-  readonly seed: string;
-  readonly runNumber: number;
-  readonly plantedMode: boolean;
-  readonly wasPlanted: boolean;
-  readonly sampleLength: number;
-  readonly targetPattern: string;
-  readonly streamDigits: string;
-  readonly naturalDigits: string;
-  readonly naturalFound: boolean;
-  readonly found: boolean;
-  readonly firstIndex0Based: number | null;
-  readonly firstPosition1Based: number | null;
-  readonly totalMatches: number;
-  readonly candidatePositions: number;
-}
+export const OPENING_DEFAULT_TARGET_LENGTH = 3 as const;
 
 /**
- * Generates an honest, deterministic opening experiment from isolated PRNG streams:
- * - sample length from OPENING_SAMPLE_LENGTH
- * - target pattern from OPENING_TARGET_PATTERN
- * - pseudorandom digit stream from OPENING_DIGIT_STREAM
- *
- * When `plantedMode` is false (default), searches `naturalDigits` honestly with zero injection.
- * When `plantedMode` is true and the pattern was not naturally present, deterministically
- * inserts `targetPattern` at an isolated seeded offset so learners can compare pure vs planted mode.
+ * Deterministically picks the opening scene's target pattern (default 3 digits)
+ * from an isolated Seed PRNG stream so target selection never shifts digit output.
  */
-export function generateOpeningExperiment(options: {
-  seed: string;
-  runNumber?: number;
-  patternLength?: 3 | 4 | 5;
-  plantedMode?: boolean;
-}): OpeningStreamExperiment {
-  const cleanSeed = normalizeSeed(options.seed);
-  const safeRun =
-    options.runNumber !== undefined && Number.isFinite(options.runNumber)
-      ? Math.max(1, Math.floor(options.runNumber))
-      : 1;
-  const safePatternLen: 3 | 4 | 5 =
-    options.patternLength === 3 || options.patternLength === 5 ? options.patternLength : 4;
-  const plantedMode = Boolean(options.plantedMode);
-
-  const lengthRng = createIsolatedStreamRng(
-    cleanSeed,
-    PRNG_STREAMS.OPENING_SAMPLE_LENGTH,
-    `run=${safeRun}`
-  );
-  const sampleLength = 96 + lengthRng.nextInt(49); // 96..144 deterministic digits
-
+export function getOpeningTargetPattern(
+  seed: string,
+  patternLength: 3 | 4 | 5 = OPENING_DEFAULT_TARGET_LENGTH
+): string {
+  const cleanSeed = normalizeSeed(seed);
+  const safeLen: 3 | 4 | 5 =
+    patternLength === 4 || patternLength === 5 ? patternLength : 3;
   const targetRng = createIsolatedStreamRng(
     cleanSeed,
     PRNG_STREAMS.OPENING_TARGET_PATTERN,
-    `run=${safeRun}:k=${safePatternLen}`
+    `k=${safeLen}`
   );
-  const targetPattern = targetRng.nextDigits(safePatternLen);
+  return targetRng.nextDigits(safeLen);
+}
 
-  const naturalDigits = generateDeterministicDigitStreamPrefix({
+/**
+ * Generates or incrementally extends the continuous pseudorandom opening digit stream
+ * bound strictly to `seed`, growing smoothly without finite bounds or wraparound.
+ */
+export function extendOpeningDigitStream(options: {
+  seed: string;
+  length: number;
+  existingPrefix?: string;
+}): string {
+  const cleanSeed = normalizeSeed(options.seed);
+  const targetLength = Math.max(20, Math.floor(options.length));
+  return generateDeterministicDigitStreamPrefix({
     seed: cleanSeed,
-    streamName: formatStreamNameWithRun(PRNG_STREAMS.OPENING_DIGIT_STREAM, safeRun),
-    length: sampleLength,
+    streamName: PRNG_STREAMS.OPENING_DIGIT_STREAM,
+    length: targetLength,
+    existingPrefix: options.existingPrefix,
   });
-
-  const naturalInspection = inspectStreamForPattern(naturalDigits, targetPattern);
-  let streamDigits = naturalDigits;
-  let wasPlanted = false;
-
-  if (plantedMode && naturalInspection.totalMatches === 0) {
-    const minMargin = 10;
-    const maxStart = Math.max(minMargin, sampleLength - safePatternLen - minMargin);
-    const span = Math.max(1, maxStart - minMargin + 1);
-    const plantRng = createIsolatedStreamRng(
-      cleanSeed,
-      PRNG_STREAMS.OPENING_PLANT_POSITION,
-      `run=${safeRun}:k=${safePatternLen}`
-    );
-    const plantIndex = minMargin + plantRng.nextInt(span);
-    streamDigits =
-      naturalDigits.slice(0, plantIndex) +
-      targetPattern +
-      naturalDigits.slice(plantIndex + safePatternLen);
-    wasPlanted = true;
-  }
-
-  const finalInspection = wasPlanted
-    ? inspectStreamForPattern(streamDigits, targetPattern)
-    : naturalInspection;
-
-  return {
-    seed: cleanSeed,
-    runNumber: safeRun,
-    plantedMode,
-    wasPlanted,
-    sampleLength,
-    targetPattern,
-    streamDigits,
-    naturalDigits,
-    naturalFound: naturalInspection.totalMatches > 0,
-    found: finalInspection.totalMatches > 0,
-    firstIndex0Based:
-      finalInspection.firstMatchIndex >= 0 ? finalInspection.firstMatchIndex : null,
-    firstPosition1Based: finalInspection.firstPosition1Based,
-    totalMatches: finalInspection.totalMatches,
-    candidatePositions: finalInspection.candidatePositions,
-  };
 }
 
 

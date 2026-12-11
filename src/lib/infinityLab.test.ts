@@ -5,13 +5,14 @@ import {
   comparePatternsOnStream,
   computeDisjointDecimalMissMetrics,
   computeIndependentTrialMetrics,
+  extendOpeningDigitStream,
   formatStreamNameWithRun,
   formatStrictNonZeroMissFa,
   formatStrictSubCertainHitFa,
   generateDeterministicDigitStreamPrefix,
   generateIndependentAttemptOutcomes,
-  generateOpeningExperiment,
   getInfinityEventPreset,
+  getOpeningTargetPattern,
   getStreamWindowSlice,
   inspectStreamForPattern,
   MAX_DECIMAL_WAIT_SCAN_LENGTH,
@@ -209,61 +210,26 @@ test('comparePatternsOnStream, formatStreamNameWithRun, and computeDisjointDecim
   assert.ok(missSummary.metrics.probFailAll > 0 && missSummary.metrics.probFailAll < 1);
 });
 
-test('Phase 1: generateOpeningExperiment separates pure seeded search from optional planted mode cleanly', () => {
-  const pureA = generateOpeningExperiment({
-    seed: 'PI2026',
-    runNumber: 1,
-    patternLength: 4,
-    plantedMode: false,
-  });
-  const pureB = generateOpeningExperiment({
-    seed: 'PI2026',
-    runNumber: 1,
-    patternLength: 4,
-    plantedMode: false,
-  });
-  const pureOtherSeed = generateOpeningExperiment({
-    seed: 'OTHER-SEED',
-    runNumber: 1,
-    patternLength: 4,
-    plantedMode: false,
-  });
-  const pureRun2 = generateOpeningExperiment({
-    seed: 'PI2026',
-    runNumber: 2,
-    patternLength: 4,
-    plantedMode: false,
-  });
+test('Opening scene: 3-digit target pattern and unbounded digit stream are deterministic and prefix-consistent', () => {
+  const targetA = getOpeningTargetPattern('PI2026');
+  const targetB = getOpeningTargetPattern('PI2026');
+  const targetOther = getOpeningTargetPattern('OTHER-SEED');
+  assert.equal(targetA, targetB);
+  assert.match(targetA, /^[0-9]{3}$/);
+  assert.notEqual(targetA, targetOther);
 
-  assert.deepEqual(pureA, pureB);
-  assert.notEqual(pureA.streamDigits, pureOtherSeed.streamDigits);
-  assert.notEqual(pureA.streamDigits, pureRun2.streamDigits);
-  assert.equal(pureA.wasPlanted, false);
-  assert.equal(pureA.streamDigits, pureA.naturalDigits);
-  assert.equal(pureA.found, pureA.naturalDigits.includes(pureA.targetPattern));
-
-  const planted = generateOpeningExperiment({
+  let prefix = extendOpeningDigitStream({ seed: 'PI2026', length: 20 });
+  assert.equal(prefix.length, 20);
+  prefix = extendOpeningDigitStream({
     seed: 'PI2026',
-    runNumber: 1,
-    patternLength: 4,
-    plantedMode: true,
+    length: 1_250,
+    existingPrefix: prefix,
   });
+  assert.equal(prefix.length, 1_250);
 
-  // Stream isolation keeps target pattern, length, and naturalDigits identical regardless of plantedMode
-  assert.equal(planted.targetPattern, pureA.targetPattern);
-  assert.equal(planted.sampleLength, pureA.sampleLength);
-  assert.equal(planted.naturalDigits, pureA.naturalDigits);
-  assert.equal(planted.found, true);
-  assert.ok(planted.firstIndex0Based !== null);
-  assert.equal(
-    planted.streamDigits.slice(
-      planted.firstIndex0Based as number,
-      (planted.firstIndex0Based as number) + planted.targetPattern.length
-    ),
-    planted.targetPattern
-  );
-  if (!pureA.naturalFound) {
-    assert.equal(planted.wasPlanted, true);
-    assert.notEqual(planted.streamDigits, planted.naturalDigits);
-  }
+  const direct = extendOpeningDigitStream({ seed: 'PI2026', length: 1_250 });
+  assert.equal(prefix, direct);
+
+  const otherDigits = extendOpeningDigitStream({ seed: 'OTHER-SEED', length: 60 });
+  assert.notEqual(otherDigits, prefix.slice(0, 60));
 });
