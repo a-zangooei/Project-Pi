@@ -43,6 +43,8 @@ const LEGACY_SCENE_ID_MAP: Record<string, SceneId> = {
   'ch2-digits-main': 'ch2-digits-windows',
   'ch3-infinity-main': 'ch3-inf-challenge',
   'ch4-infinite-random-main': 'ch4-stream-intro',
+  'ch5-pi-main': 'ch5-pi-choose',
+  'ch6-meaning-main': 'ch6-meaning-familiar',
 };
 
 function resolvePersistedSceneId(

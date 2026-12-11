@@ -351,6 +351,16 @@ export const ExperienceProvider: React.FC<{
     }));
   }, []);
 
+  const setPiSearchScope = useCallback((scope: number) => {
+    const safeScope = Number.isFinite(scope)
+      ? Math.max(10_000, Math.min(100_000, Math.floor(scope)))
+      : 100_000;
+    setState((prev) => ({
+      ...prev,
+      experiment: { ...prev.experiment, piSearchScope: safeScope },
+    }));
+  }, []);
+
   const investigatePatternInPi = useCallback(
     (pattern: string) => {
       setResumedSessionBanner(false);
@@ -415,6 +425,7 @@ export const ExperienceProvider: React.FC<{
       setInfinityEventId,
       setStreamTargetPattern,
       setPiSearchQuery,
+      setPiSearchScope,
       investigatePatternInPi,
     }),
     [
@@ -425,6 +436,7 @@ export const ExperienceProvider: React.FC<{
       setInfinityEventId,
       setStreamTargetPattern,
       setPiSearchQuery,
+      setPiSearchScope,
       investigatePatternInPi,
     ]
   );

@@ -103,7 +103,7 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 19);
+  assert.equal(defaultSceneRegistry.scenes.length, 27);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-coin-prediction,ch1-coin-experiment,ch1-coin-scale'
@@ -119,6 +119,14 @@ test('Scene registration, lookup, and validation errors', () => {
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch4-infinite-random').map((s) => s.id).join(','),
     'ch4-stream-intro,ch4-stream-search,ch4-stream-rare,ch4-stream-meaning,ch4-stream-discovery'
+  );
+  assert.equal(
+    defaultSceneRegistry.getScenesForChapter('ch5-pi').map((s) => s.id).join(','),
+    'ch5-pi-choose,ch5-pi-scan,ch5-pi-found,ch5-pi-missing,ch5-pi-limits'
+  );
+  assert.equal(
+    defaultSceneRegistry.getScenesForChapter('ch6-meaning').map((s) => s.id).join(','),
+    'ch6-meaning-familiar,ch6-meaning-multiple,ch6-meaning-factory,ch6-meaning-message,ch6-meaning-finale'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(2)?.id,
@@ -138,11 +146,16 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(6)?.id,
-    'ch5-pi-main'
+    'ch5-pi-choose'
+  );
+  assert.equal(
+    defaultSceneRegistry.getFirstSceneOfStep(7)?.id,
+    'ch6-meaning-familiar'
   );
   assert.equal(defaultSceneRegistry.isValidSceneId('ch3-inf-boundary'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch4-stream-meaning'), true);
-  assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-main'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-choose'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch6-meaning-finale'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('does-not-exist'), false);
 
   assert.throws(() =>
@@ -324,7 +337,7 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   // With explicit URL params, URL takes precedence over saved location/seed while keeping completed progress
   const fromUrl = hydrateInitialExperienceState('?seed=SHARE1&step=6&n=2000', storage);
   assert.equal(fromUrl.resumedFromSavedProgress, false);
-  assert.equal(fromUrl.state.navigation.currentSceneId, 'ch5-pi-main');
+  assert.equal(fromUrl.state.navigation.currentSceneId, 'ch5-pi-choose');
   assert.equal(fromUrl.state.experiment.seed, 'SHARE1');
   assert.equal(fromUrl.state.experiment.probConfig.sequenceLength, 2000);
   assert.deepEqual(fromUrl.state.progress.completedChapterIds, ['ch0-opening', 'ch1-coin']);
@@ -352,6 +365,20 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   assert.ok(migratedCh34);
   assert.equal(migratedCh34.lastVisitedSceneId, 'ch4-stream-intro');
   assert.deepEqual(migratedCh34.completedSceneIds, ['ch3-inf-challenge']);
+
+  // Legacy single-scene v3 IDs for Chapters 5 & 6 map cleanly to new entry scenes
+  const legacyCh56Storage = createMemoryStorage({
+    pi_lab_progress_v3: JSON.stringify({
+      completedSceneIds: ['ch5-pi-main'],
+      completedChapterIds: ['ch5-pi'],
+      lastVisitedSceneId: 'ch6-meaning-main',
+      lastUpdatedAt: 999,
+    }),
+  });
+  const migratedCh56 = loadPersistedProgress(legacyCh56Storage);
+  assert.ok(migratedCh56);
+  assert.equal(migratedCh56.lastVisitedSceneId, 'ch6-meaning-familiar');
+  assert.deepEqual(migratedCh56.completedSceneIds, ['ch5-pi-choose']);
 });
 
 test('URL state supports optional scene param safely and preserves backward compatibility', () => {
@@ -488,7 +515,7 @@ test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completi
     'ch4-stream-rare',
     'ch4-stream-meaning',
     'ch4-stream-discovery',
-    'ch5-pi-main',
+    'ch5-pi-choose',
   ];
 
   for (const id of forwardPath) {
@@ -541,3 +568,67 @@ test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completi
   assert.equal(state.progress.completedChapterIds.includes('ch3-infinity'), true);
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 });
+
+test('Chapters 5 and 6: full 5+5 scene progression, backward traversal, completion, and isolated reset', () => {
+  let state = createInitialEngineState(
+    { initialSceneId: 'ch4-stream-discovery' },
+    defaultSceneRegistry
+  );
+  assert.equal(state.experiment.piSearchScope, 100_000);
+
+  const forwardPath = [
+    'ch5-pi-choose',
+    'ch5-pi-scan',
+    'ch5-pi-found',
+    'ch5-pi-missing',
+    'ch5-pi-limits',
+    'ch6-meaning-familiar',
+    'ch6-meaning-multiple',
+    'ch6-meaning-factory',
+    'ch6-meaning-message',
+    'ch6-meaning-finale',
+  ];
+
+  for (const id of forwardPath) {
+    state = transitionToNextScene(state, defaultSceneRegistry);
+    assert.equal(state.navigation.currentSceneId, id);
+  }
+
+  // Clamped safely at the final scene
+  const pastEnd = transitionToNextScene(state, defaultSceneRegistry);
+  assert.equal(pastEnd.navigation.currentSceneId, 'ch6-meaning-finale');
+
+  // Backward traversal back across Ch6 -> Ch5 -> Ch4 boundary
+  for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch4-stream-discovery']) {
+    state = transitionToPrevScene(state, defaultSceneRegistry);
+    assert.equal(state.navigation.currentSceneId, id);
+  }
+
+  // Partial vs full completion for ch5-pi
+  const ch5Ids = forwardPath.slice(0, 5);
+  for (const id of ch5Ids.slice(0, 4)) {
+    state = markSceneCompleted(state, id, defaultSceneRegistry);
+    assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), false);
+  }
+  state = markSceneCompleted(state, ch5Ids[4], defaultSceneRegistry);
+  assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
+
+  // Partial vs full completion for ch6-meaning
+  const ch6Ids = forwardPath.slice(5);
+  for (const id of ch6Ids.slice(0, 4)) {
+    state = markSceneCompleted(state, id, defaultSceneRegistry);
+    assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), false);
+  }
+  state = markSceneCompleted(state, ch6Ids[4], defaultSceneRegistry);
+  assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), true);
+
+  // Restarting a Chapter 6 scene clears only its temporary state and preserves completion
+  state = setIsolatedSceneState(state, 'ch5-pi-found', { expectation: 'surprised' }, defaultSceneRegistry);
+  state = setIsolatedSceneState(state, 'ch6-meaning-factory', { streamLength: 5000 }, defaultSceneRegistry);
+  state = restartScene(state, 'ch6-meaning-factory', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch6-meaning-factory'], undefined);
+  assert.deepEqual(state.sceneStates['ch5-pi-found'], { expectation: 'surprised' });
+  assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
+  assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), true);
+});
+

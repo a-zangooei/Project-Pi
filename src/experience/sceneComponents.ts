@@ -28,8 +28,16 @@ const loaders: Record<SceneId, () => Promise<{ default: React.ComponentType<Scen
   'ch4-stream-rare': () => import('../components/scenes/ch4/Ch4StreamRareScene'),
   'ch4-stream-meaning': () => import('../components/scenes/ch4/Ch4StreamMeaningScene'),
   'ch4-stream-discovery': () => import('../components/scenes/ch4/Ch4StreamDiscoveryScene'),
-  'ch5-pi-main': () => import('../components/scenes/Ch5PiScene'),
-  'ch6-meaning-main': () => import('../components/scenes/Ch6MeaningScene'),
+  'ch5-pi-choose': () => import('../components/scenes/ch5/Ch5PiChooseScene'),
+  'ch5-pi-scan': () => import('../components/scenes/ch5/Ch5PiScanScene'),
+  'ch5-pi-found': () => import('../components/scenes/ch5/Ch5PiFoundScene'),
+  'ch5-pi-missing': () => import('../components/scenes/ch5/Ch5PiMissingScene'),
+  'ch5-pi-limits': () => import('../components/scenes/ch5/Ch5PiLimitsScene'),
+  'ch6-meaning-familiar': () => import('../components/scenes/ch6/Ch6MeaningFamiliarScene'),
+  'ch6-meaning-multiple': () => import('../components/scenes/ch6/Ch6MeaningMultipleScene'),
+  'ch6-meaning-factory': () => import('../components/scenes/ch6/Ch6MeaningFactoryScene'),
+  'ch6-meaning-message': () => import('../components/scenes/ch6/Ch6MeaningMessageScene'),
+  'ch6-meaning-finale': () => import('../components/scenes/ch6/Ch6MeaningFinaleScene'),
 };
 
 const lazyCache = new Map<SceneId, SceneComponentRegistration>();

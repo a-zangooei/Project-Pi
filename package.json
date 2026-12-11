@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/lab.test.ts src/lib/infinityLab.test.ts src/experience/architecture.test.ts"
+    "test": "tsx --test src/lib/lab.test.ts src/lib/infinityLab.test.ts src/lib/investigationLab.test.ts src/experience/architecture.test.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",

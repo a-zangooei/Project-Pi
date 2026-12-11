@@ -111,6 +111,7 @@ export interface SharedExperimentState {
   infinityEventId?: string;
   streamTargetPattern?: string;
   piSearchQuery: string;
+  piSearchScope?: number;
   resetNonce: number;
 }
 
@@ -129,6 +130,7 @@ export interface ExperienceExperimentActions {
   setInfinityEventId: (eventId: string) => void;
   setStreamTargetPattern: (pattern: string) => void;
   setPiSearchQuery: (query: string) => void;
+  setPiSearchScope: (scope: number) => void;
   investigatePatternInPi: (pattern: string) => void;
 }
 

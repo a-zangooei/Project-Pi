@@ -26,6 +26,7 @@ export const DEFAULT_PROB_CONFIG: ProbConfig = {
 };
 
 export const DEFAULT_PI_QUERY = '800102';
+export const DEFAULT_PI_SEARCH_SCOPE = 100_000;
 
 export interface TransitionValidationResult {
   valid: boolean;
@@ -59,6 +60,7 @@ export function createInitialExperimentState(
     infinityEventId: overrides?.infinityEventId ?? 'one-in-32',
     streamTargetPattern: overrides?.streamTargetPattern ?? '777',
     piSearchQuery: overrides?.piSearchQuery ?? DEFAULT_PI_QUERY,
+    piSearchScope: overrides?.piSearchScope ?? DEFAULT_PI_SEARCH_SCOPE,
     resetNonce: overrides?.resetNonce ?? 0,
   };
 }

@@ -91,7 +91,7 @@ export const OptionalDeepDive: React.FC<OptionalDeepDiveProps> = ({
 
 interface NarrativePromptProps {
   eyebrow?: string;
-  title: string;
+  title: React.ReactNode;
   lead?: React.ReactNode;
 }
 
