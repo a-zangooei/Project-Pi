@@ -1,28 +1,28 @@
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Expand, Search } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../../../data/piDigits';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../../../../data/piDigits';
 import {
   DEFAULT_PI_SEARCH_SCOPE,
   getPiMatchContextSlice,
   searchPiWithinScope,
-} from '../../../lib/investigationLab';
-import { getBirthdayOddsSummary } from '../../../lib/piChallenge';
-import { formatFaNumber, formatPercentFa } from '../../../lib/persianFormat';
+} from '../../../../lib/investigationLab';
+import { getBirthdayOddsSummary } from '../../../../lib/piChallenge';
+import { formatFaNumber, formatPercentFa } from '../../../../lib/persianFormat';
 import {
   NarrativePrompt,
   OptionalDeepDive,
   ScenePrompt,
-} from '../../stage/NarrativeBlock';
+} from '../../../stage/NarrativeBlock';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
-import { PiDigitMapCanvas } from '../../PiDigitMapCanvas';
-import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
+} from '../../../stage/InteractionPrimitives';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
+import { PiDigitMapCanvas } from '../../../PiDigitMapCanvas';
+import { CenteredDigitRibbon } from '../../../stage/CenteredDigitRibbon';
 
 type ExpectationChoice = 'expected' | 'surprised' | 'unsure';
 type ContextPaddingMode = 12 | 36 | 100;

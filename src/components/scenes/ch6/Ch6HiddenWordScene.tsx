@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Check, HelpCircle, RotateCcw, Search } from 'lucide-react';
+import { AlertCircle, Check, HelpCircle, RotateCcw, Search, Shuffle } from 'lucide-react';
 import { usePiDigits } from '../../../data/usePiDigits';
 import type { SceneComponentProps } from '../../../experience/types';
 import {
+  CH6_POST_HOC_EXAMPLE,
   encodeLatinTextToDigits,
   PI_SEARCH_SCOPES,
+  pickSeededEnglishWord,
   searchPiWithinScope,
 } from '../../../lib/investigationLab';
 import { formatFaNumber } from '../../../lib/persianFormat';
@@ -22,18 +24,19 @@ interface Ch6WordState {
   text: string;
   searchedText: string | null;
   scope: number;
+  randomRoll: number;
 }
 
 const WORD_PRESETS: readonly { text: string; hint: string }[] = [
-  { text: 'NO', hint: '۱۴۱۵ — درست در آغاز' },
-  { text: 'PI', hint: '۱۶۰۹' },
-  { text: 'HI', hint: '۰۸۰۹' },
+  { text: 'PI', hint: '۱۶۰۹ (ازپیش‌تعیین‌شده)' },
+  { text: 'HI', hint: '۰۸۰۹ (ازپیش‌تعیین‌شده)' },
   { text: 'ONE', hint: 'کلمه سه‌حرفی' },
   { text: 'LOVE', hint: 'چالش ۸ رقمی' },
 ];
 
 const Ch6HiddenWordScene: React.FC<SceneComponentProps<Ch6WordState>> = ({
   sceneMeta,
+  experiment,
   sceneState,
   setSceneState,
   isCompleted,
@@ -47,6 +50,7 @@ const Ch6HiddenWordScene: React.FC<SceneComponentProps<Ch6WordState>> = ({
   const savedText = sceneState?.text ?? 'HI';
   const searchedText = sceneState?.searchedText ?? null;
   const activeScope = sceneState?.scope ?? 100_000;
+  const randomRoll = sceneState?.randomRoll ?? 0;
 
   const [draftText, setDraftText] = useState(savedText);
 
@@ -75,13 +79,27 @@ const Ch6HiddenWordScene: React.FC<SceneComponentProps<Ch6WordState>> = ({
     }
   }, [hasValidCompletedSearch, isCompleted, markCompleted]);
 
-  const triggerSearch = (textToRun: string, scopeToUse = activeScope) => {
+  const triggerSearch = (
+    textToRun: string,
+    scopeToUse = activeScope,
+    nextRoll = randomRoll
+  ) => {
     setDraftText(textToRun);
     setSceneState({
       text: textToRun,
       searchedText: textToRun,
       scope: scopeToUse,
+      randomRoll: nextRoll,
     });
+  };
+
+  const handlePickSeededWord = () => {
+    const nextRoll = randomRoll + 1;
+    const word = pickSeededEnglishWord({
+      seed: experiment.seed,
+      runNumber: nextRoll,
+    });
+    triggerSearch(word, activeScope, nextRoll);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -124,6 +142,38 @@ const Ch6HiddenWordScene: React.FC<SceneComponentProps<Ch6WordState>> = ({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            data-testid="ch6-word-seeded-random"
+            onClick={handlePickSeededWord}
+            className="rounded-xl border border-dashed border-sky-400/60 bg-sky-500/10 px-3 py-2 text-right transition-colors hover:bg-sky-500/20 min-h-[44px]"
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200">
+              <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>کلمهٔ تصادفی از Seed</span>
+            </span>
+            <span className="block text-[11px] text-[#939CAD]">انتخاب بی‌طرف از فهرست</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid={`ch6-word-preset-${CH6_POST_HOC_EXAMPLE.text}`}
+            aria-pressed={draftText.trim().toUpperCase() === CH6_POST_HOC_EXAMPLE.text}
+            onClick={() => triggerSearch(CH6_POST_HOC_EXAMPLE.text)}
+            className={`rounded-xl border px-3 py-2 text-right transition-colors min-h-[44px] ${
+              draftText.trim().toUpperCase() === CH6_POST_HOC_EXAMPLE.text
+                ? 'border-amber-400 bg-amber-500/15 text-amber-100'
+                : 'border-amber-500/35 bg-amber-500/5 text-[#C7CDD8] hover:border-amber-400/70'
+            }`}
+          >
+            <span dir="ltr" className="block font-mono text-xs sm:text-sm font-bold text-amber-300">
+              {CH6_POST_HOC_EXAMPLE.text}
+            </span>
+            <span className="block text-[11px] text-amber-200/80">
+              {CH6_POST_HOC_EXAMPLE.label}
+            </span>
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -297,19 +347,25 @@ const Ch6HiddenWordScene: React.FC<SceneComponentProps<Ch6WordState>> = ({
       <ProgressiveReveal show={hasValidCompletedSearch} reducedMotion={reducedMotion} className="space-y-4">
         <DiscoveryHighlight tone="discovery" title="یک کلمهٔ کوتاه هنوز خیلی کوچک است">
           <p className="text-xs sm:text-sm text-[#C7CDD8] leading-relaxed">
-            کلمه‌های ۲ یا ۳ حرفی مثل <span dir="ltr" className="font-mono text-amber-300">NO</span>،{' '}
-            <span dir="ltr" className="font-mono text-amber-300">HI</span> یا{' '}
+            کلمه‌های ۲ یا ۳ حرفی مثل <span dir="ltr" className="font-mono text-amber-300">HI</span>،{' '}
+            <span dir="ltr" className="font-mono text-amber-300">PI</span> یا{' '}
             <span dir="ltr" className="font-mono text-amber-300">ONE</span> رشته‌های ۴ تا ۶ رقمی می‌سازند. اما یک جمله چطور؟
           </p>
         </DiscoveryHighlight>
 
-        <ScientificBoundaryNote title="مرز نتیجهٔ کلمهٔ کوتاه">
-          یافتن یک کلمه با کد ۴ تا ۶ رقمی در ۱۰۰٬۰۰۰ رقم نتیجهٔ طبیعیِ اندازهٔ کوتاه آن است و هیچ اثباتی برای «پیامِ پنهان» یا «نرمال‌بودن π» محسوب نمی‌شود.
+        <ScientificBoundaryNote title="مرز نتیجهٔ کلمهٔ کوتاه و سوگیری انتخاب">
+          یافتن یک کلمه با کد ۴ تا ۶ رقمی در ۱۰۰٬۰۰۰ رقم نتیجهٔ طبیعیِ اندازهٔ کوتاه آن است و هیچ اثباتی برای «پیامِ پنهان» یا «نرمال‌بودن π» محسوب نمی‌شود.{' '}
+          {activeEncoding?.normalizedText === CH6_POST_HOC_EXAMPLE.text && (
+            <span>
+              دربارهٔ <span dir="ltr" className="font-mono text-amber-300">NO</span> ({CH6_POST_HOC_EXAMPLE.digits}):{' '}
+              {CH6_POST_HOC_EXAMPLE.warningFa}
+            </span>
+          )}
         </ScientificBoundaryNote>
 
-        <OptionalDeepDive label="چرا کلمه «NO» دقیقاً در جایگاه ۱ عدد پی پیدا شد؟">
+        <OptionalDeepDive label="چرا کلمه «NO» مثال «انتخاب پس از مشاهده» (سوگیری انتخاب) است؟">
           <p>
-            در جدول ثابتِ ما حرف N کد ۱۴ و حرف O کد ۱۵ دارد؛ پس کلمهٔ NO می‌شود ۱۴۱۵ — که دقیقاً چهار رقم اولِ بعد از ممیز در عدد ۳٫۱۴۱۵۹… است! این هم‌زمانیِ جالب نه از پیش طراحی شده و نه نشانه‌ای از رمزگذاریِ عمدی است.
+            {CH6_POST_HOC_EXAMPLE.warningFa} به‌عبارت دیگر، چون ما می‌دانستیم ۴ رقم اول بعد از ممیز عدد پی <span dir="ltr" className="font-mono">1415</span> است، با قرار دادن <span dir="ltr" className="font-mono">N=14</span> و <span dir="ltr" className="font-mono">O=15</span> کلمهٔ «NO» درست روی خط اول نشست — نه به دلیل طراحی قبلی یا پیام پنهان.
           </p>
         </OptionalDeepDive>
 

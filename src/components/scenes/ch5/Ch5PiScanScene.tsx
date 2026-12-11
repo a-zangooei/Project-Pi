@@ -359,7 +359,7 @@ const Ch5PiScanScene: React.FC<SceneComponentProps<Ch5ScanState>> = ({
             </DiscoveryHighlight>
             <SceneContinue
               label="مشاهده نزدیک‌تر و معنای این نتیجه"
-              onContinue={() => goToScene('ch5-pi-found')}
+              onContinue={() => goToScene('ch5-pi-result')}
             />
           </>
         ) : (
@@ -377,8 +377,8 @@ const Ch5PiScanScene: React.FC<SceneComponentProps<Ch5ScanState>> = ({
               در آن دیده نشد. این هنوز به معنای نبودنش در ادامه عدد π نیست.
             </DiscoveryHighlight>
             <SceneContinue
-              label="پس نبودنش اینجا چه می‌گوید؟"
-              onContinue={() => goToScene('ch5-pi-missing')}
+              label="مشاهده نزدیک‌تر و معنای این نتیجه"
+              onContinue={() => goToScene('ch5-pi-result')}
             />
           </>
         )}

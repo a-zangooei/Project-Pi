@@ -67,7 +67,9 @@ const SceneLoadingFallback: React.FC = () => (
   </div>
 );
 
-export const SceneRenderer: React.FC = () => {
+export const SceneRenderer: React.FC<{ onOpenSeedDrawer?: () => void }> = ({
+  onOpenSeedDrawer,
+}) => {
   const {
     state,
     currentChapter,
@@ -130,6 +132,7 @@ export const SceneRenderer: React.FC = () => {
     goNext,
     goPrev,
     goToScene,
+    onOpenSeedDrawer,
     reducedMotion,
   };
 

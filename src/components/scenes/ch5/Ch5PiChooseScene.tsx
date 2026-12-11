@@ -211,7 +211,7 @@ const Ch5PiChooseScene: React.FC<SceneComponentProps<Ch5ChooseState>> = ({
         {/* Example preset choices */}
         <div className="space-y-2.5">
           <p className="text-xs font-medium text-[#939CAD]">
-            یا یکی از این نمونه‌ها را امتحان کن:
+            یا یکی از این مثال‌های ازپیش‌تعیین‌شده را امتحان کن:
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {PI_PATTERN_PRESETS.map((preset) => {

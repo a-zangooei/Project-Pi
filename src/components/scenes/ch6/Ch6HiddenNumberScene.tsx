@@ -9,7 +9,12 @@ import {
   searchPiWithinScope,
   suggestShorterPrefix,
 } from '../../../lib/investigationLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+import { getProbabilitySummary } from '../../../lib/probability';
+import {
+  formatFaNumber,
+  formatPercentFa,
+  formatScientificProbability,
+} from '../../../lib/persianFormat';
 import {
   CenteredDigitRibbon,
   DiscoveryHighlight,
@@ -28,10 +33,10 @@ interface Ch6NumberState {
 }
 
 const NUMBER_EXAMPLES: readonly { query: string; label: string; hint: string }[] = [
-  { query: '800102', label: 'تاریخ نمونه', hint: '۲ فروردین ۱۳۸۰' },
-  { query: '0912', label: 'پیش‌شماره فرضی', hint: 'چهار رقم آشنا' },
-  { query: '1415', label: 'عدد آغازین', hint: 'چهار رقم بعد از ممیز' },
-  { query: '777777', label: 'عدد شش‌رقمی', hint: 'آزمون کمیابی' },
+  { query: '800102', label: 'تاریخ نمونه (ازپیش‌تعیین‌شده)', hint: '۲ فروردین ۱۳۸۰' },
+  { query: '0912', label: 'پیش‌شماره فرضی (ازپیش‌تعیین‌شده)', hint: 'چهار رقم آشنا' },
+  { query: '1415', label: 'عدد آغازین (ازپیش‌تعیین‌شده)', hint: 'چهار رقم بعد از ممیز' },
+  { query: '777777', label: 'عدد شش‌رقمی (آزمون کمیابی)', hint: 'آزمون کمیابی' },
 ];
 
 const Ch6HiddenNumberScene: React.FC<SceneComponentProps<Ch6NumberState>> = ({
@@ -103,6 +108,11 @@ const Ch6HiddenNumberScene: React.FC<SceneComponentProps<Ch6NumberState>> = ({
   const shorterCandidate = useMemo(() => {
     if (!result || !result.isValid || result.found) return null;
     return suggestShorterPrefix(result.query);
+  }, [result]);
+
+  const iidProbabilityModel = useMemo(() => {
+    if (!result || !result.isValid) return null;
+    return getProbabilitySummary(result.query, result.searchedDigitsCount);
   }, [result]);
 
   return (
@@ -376,10 +386,43 @@ const Ch6HiddenNumberScene: React.FC<SceneComponentProps<Ch6NumberState>> = ({
           تمام جستجوها کاملاً روی دستگاه خودت و فقط روی {formatFaNumber(totalCount)} رقم محلی بعد از ممیز («۳٫») انجام می‌شوند و هیچ عدد شخصی به اینترنت ارسال نمی‌شود.
         </ScientificBoundaryNote>
 
-        <OptionalDeepDive label="چرا یک عدد ۴ رقمی راحت‌تر از ۸ رقمی پیدا می‌شود؟">
-          <p>
-            در هر دنبالهٔ نامنظمِ دهدهی، حدوداً ۱۰٬۰۰۰ جایگاه برای یک عدد چهار‌رقمی وجود دارد، اما برای یک تاریخ یا شمارهٔ ۸ رقمی حدود صد میلیون حالت ممکن داریم. بنابراین در ۱۰۰٬۰۰۰ رقم اول، دیدن الگوهای ۴ رقمی عادی و پیدا نشدنِ الگوهای بلندتر کاملاً طبیعی است.
-          </p>
+        <OptionalDeepDive label="چرا یک عدد ۴ رقمی راحت‌تر از ۶ یا ۸ رقمی پیدا می‌شود؟ (مدل نظری)">
+          <div className="space-y-2.5 text-xs sm:text-sm text-[#C7CDD8] leading-relaxed">
+            {iidProbabilityModel && (
+              <div className="rounded-xl stage-well p-3.5 space-y-1.5">
+                <p className="font-semibold text-[#F4F1EA]">
+                  مقایسهٔ الگوی <span dir="ltr" className="font-mono text-amber-300">{iidProbabilityModel.pattern}</span> در مدلِ تصادفیِ مستقل و یکنواخت (طول <span dir="ltr" className="font-mono">{formatFaNumber(iidProbabilityModel.sequenceLength)}</span> رقم):
+                </p>
+                <ul className="space-y-1 text-xs">
+                  <li>
+                    • شانسِ دقیقاً در <strong>یک جایگاه ثابت</strong> (<span dir="ltr" className="font-mono">10^-k</span>):{' '}
+                    <strong className="text-sky-300">
+                      {formatScientificProbability(iidProbabilityModel.singlePositionProbability)}
+                    </strong>
+                  </li>
+                  <li>
+                    • تعداد <strong>جایگاه‌های شروعِ ممکن</strong> (<span dir="ltr" className="font-mono">N − k + 1</span>):{' '}
+                    <strong className="text-[#F4F1EA] tabular-nums">
+                      {formatFaNumber(iidProbabilityModel.possibleStartPositions)} پنجره
+                    </strong>{' '}
+                    (پنجره‌های هم‌پوشان مستقل نیستند)
+                  </li>
+                  <li>
+                    • شانسِ <strong>دست‌کم یک‌بار دیده شدن</strong> در کل این بازه (مدلِ تصادفیِ مستقل، با احتساب هم‌پوشانی):{' '}
+                    <strong className="text-emerald-300 tabular-nums">
+                      {formatPercentFa(iidProbabilityModel.exactSequenceProbability, 3)}
+                    </strong>
+                  </li>
+                </ul>
+              </div>
+            )}
+            <p>
+              در مدلِ نظریِ یکنواخت و مستقل برای <strong>۱۰۰٬۰۰۰ رقم</strong>، شانسِ دیدن یک الگوی ۴ رقمی حدود{' '}
+              <strong className="text-[#F4F1EA]">۹۹٫۹۹۵٪</strong>، الگوی ۵ رقمی حدود{' '}
+              <strong className="text-[#F4F1EA]">۶۳٫۲٪</strong> و الگوی ۶ رقمی حدود{' '}
+              <strong className="text-[#F4F1EA]">۹٫۵٪</strong> است (این‌ها برآوردهای مدلِ نظری هستند و به‌تنهایی اثباتی برای عدد π نیستند).
+            </p>
+          </div>
         </OptionalDeepDive>
 
         <SceneContinue

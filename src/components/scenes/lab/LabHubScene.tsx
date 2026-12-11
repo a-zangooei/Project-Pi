@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronLeft } from 'lucide-react';
 import type { SceneComponentProps } from '../../../experience/types';
 import {
+  canMarkLabHubCompleted,
   FINAL_LAB_EXPERIMENTS,
   type FinalLabSessionSnapshots,
   type LabExperimentId,
 } from '../../../lib/finalLab';
+import { formatFaNumber } from '../../../lib/persianFormat';
 import { NarrativePrompt, SceneContinue } from '../../stage';
 import { PiSearchExperiment } from './PiSearchExperiment';
 import { RarePatternExperiment } from './RarePatternExperiment';
@@ -15,6 +17,7 @@ import { TextToPiExperiment } from './TextToPiExperiment';
 export interface LabHubSceneState {
   activeExperiment: LabExperimentId | null;
   visitedExperiments: LabExperimentId[];
+  explicitCompleted?: boolean;
   snapshots: FinalLabSessionSnapshots;
 }
 
@@ -30,26 +33,28 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
 }) => {
   const activeExperiment = sceneState?.activeExperiment ?? null;
   const visitedExperiments = sceneState?.visitedExperiments ?? [];
+  const explicitCompleted = sceneState?.explicitCompleted ?? false;
   const activeTopRef = useRef<HTMLDivElement | null>(null);
 
+  const completionEligible = canMarkLabHubCompleted(visitedExperiments, explicitCompleted);
+
   useEffect(() => {
-    if (activeExperiment !== null && !isCompleted) {
+    if (completionEligible && !isCompleted) {
       markCompleted();
     }
-  }, [activeExperiment, isCompleted, markCompleted]);
+  }, [completionEligible, isCompleted, markCompleted]);
 
   const openExperiment = (id: LabExperimentId) => {
     setSceneState((prev) => {
       const prevVisited = prev?.visitedExperiments ?? [];
+      const nextVisited = prevVisited.includes(id) ? prevVisited : [...prevVisited, id];
       return {
         activeExperiment: id,
-        visitedExperiments: prevVisited.includes(id) ? prevVisited : [...prevVisited, id],
+        visitedExperiments: nextVisited,
+        explicitCompleted: prev?.explicitCompleted ?? false,
         snapshots: prev?.snapshots ?? {},
       };
     });
-    if (!isCompleted) {
-      markCompleted();
-    }
     window.requestAnimationFrame(() => {
       activeTopRef.current?.focus();
     });
@@ -59,8 +64,19 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
     setSceneState((prev) => ({
       activeExperiment: null,
       visitedExperiments: prev?.visitedExperiments ?? [],
+      explicitCompleted: prev?.explicitCompleted ?? false,
       snapshots: prev?.snapshots ?? {},
     }));
+  };
+
+  const handleExplicitComplete = () => {
+    setSceneState((prev) => ({
+      activeExperiment: prev?.activeExperiment ?? null,
+      visitedExperiments: prev?.visitedExperiments ?? [],
+      explicitCompleted: true,
+      snapshots: prev?.snapshots ?? {},
+    }));
+    markCompleted();
   };
 
   const setSceneStateRef = useRef(setSceneState);
@@ -86,6 +102,7 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
         return {
           activeExperiment: prev?.activeExperiment ?? expId,
           visitedExperiments: prev?.visitedExperiments ?? [expId],
+          explicitCompleted: prev?.explicitCompleted ?? false,
           snapshots: { ...(prev?.snapshots ?? {}), [key]: snapshot },
         };
       });
@@ -171,6 +188,7 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
 
         {activeExperiment === 'text-to-pi' && (
           <TextToPiExperiment
+            seed={experiment.seed}
             reducedMotion={reducedMotion}
             onSnapshot={recordTextToPi}
           />
@@ -182,16 +200,26 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
             onClick={closeExperiment}
             className="text-xs sm:text-sm font-medium text-[#C7CDD8] hover:text-[#F4F1EA] underline-offset-4 hover:underline min-h-[44px] px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
           >
-            انتخاب یک آزمایش دیگر
+            انتخاب یک آزمایش دیگر ({formatFaNumber(visitedExperiments.length)} از ۴ بررسی شده)
           </button>
 
-          <SceneContinue
-            label={sceneMeta.continueLabel ?? 'مرحلهٔ بعد: مقایسهٔ آزمایش‌ها'}
-            onContinue={() => {
-              markCompleted();
-              goNext();
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!completionEligible && (
+              <button
+                type="button"
+                data-testid="lab-explicit-complete-btn"
+                onClick={handleExplicitComplete}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/12 px-4 py-2.5 text-xs sm:text-sm font-medium text-emerald-200 hover:bg-emerald-500/20 min-h-[44px]"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>تکمیل این بخش</span>
+              </button>
+            )}
+            <SceneContinue
+              label={sceneMeta.continueLabel ?? 'مرحلهٔ بعد: مقایسهٔ آزمایش‌ها'}
+              onContinue={() => goNext()}
+            />
+          </div>
         </div>
       </div>
     );
@@ -254,17 +282,36 @@ const LabHubScene: React.FC<SceneComponentProps<LabHubSceneState>> = ({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/70 pt-5">
-        <p className="text-xs sm:text-sm text-[#939CAD]">
-          نتایج آخرین آزمایش‌های همین نشست به‌طور خودکار در مرحلهٔ مقایسه کنار هم خلاصه می‌شوند.
-        </p>
+        <div className="space-y-1">
+          <p data-testid="lab-hub-progress" className="text-xs sm:text-sm font-medium text-[#F4F1EA] tabular-nums">
+            پیشرفت بخش آزمایشگاه:{' '}
+            <strong className={completionEligible ? 'text-emerald-300' : 'text-sky-300'}>
+              {formatFaNumber(visitedExperiments.length)} از ۴ آزمایش بررسی شده
+            </strong>
+            {completionEligible && ' · تکمیل شد'}
+          </p>
+          <p className="text-xs text-[#939CAD]">
+            برای تکمیل خودکار، هر ۴ آزمایش را بررسی کن یا دکمهٔ «تکمیل این بخش» را بزن.
+          </p>
+        </div>
 
-        <SceneContinue
-          label={sceneMeta.continueLabel ?? 'ادامه: مقایسهٔ آزمایش‌ها'}
-          onContinue={() => {
-            markCompleted();
-            goNext();
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          {!completionEligible && (
+            <button
+              type="button"
+              data-testid="lab-explicit-complete-btn"
+              onClick={handleExplicitComplete}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/12 px-4 py-2.5 text-xs sm:text-sm font-medium text-emerald-200 hover:bg-emerald-500/20 min-h-[44px]"
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>تکمیل این بخش</span>
+            </button>
+          )}
+          <SceneContinue
+            label={sceneMeta.continueLabel ?? 'ادامه: مقایسهٔ آزمایش‌ها'}
+            onContinue={() => goNext()}
+          />
+        </div>
       </div>
     </div>
   );

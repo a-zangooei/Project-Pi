@@ -20,10 +20,10 @@ interface Ch6EncodingState {
 }
 
 const SAMPLE_WORDS: readonly { text: string; note: string }[] = [
-  { text: 'CAT', note: 'سه حرف' },
+  { text: 'CAT', note: 'سه حرف (ازپیش‌تعیین‌شده)' },
   { text: 'HI PI', note: 'با فاصله' },
-  { text: 'NO?', note: 'با علامت سؤال' },
-  { text: 'سلام', note: 'آزمون حروف فارسی' },
+  { text: 'HI?', note: 'با علامت سؤال' },
+  { text: 'سلام', note: 'آزمون حروف فارسی (رد صریح)' },
 ];
 
 const Ch6HiddenEncodingScene: React.FC<SceneComponentProps<Ch6EncodingState>> = ({

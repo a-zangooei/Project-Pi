@@ -8,7 +8,7 @@ import {
   estimateBookScaleMetrics,
   searchPiWithinScope,
 } from '../../../lib/investigationLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+import { formatFaNumber, formatPercentFa, formatScientificProbability } from '../../../lib/persianFormat';
 import { ScientificBoundaryNote, StoryScene, type ChoiceOption } from '../../stage';
 
 type BookGuess = 'possible-in-theory-not-local' | 'definitely-inside-now' | 'impossible-to-encode';
@@ -37,9 +37,9 @@ const BOOK_OPTIONS: readonly ChoiceOption<BookGuess>[] = [
 ];
 
 const SAMPLE_EXCERPTS: readonly { id: SampleExcerptId; label: string; text: string }[] = [
-  { id: 'title-word', label: 'فقط یک کلمه از عنوان', text: 'DOG' },
-  { id: 'two-word-title', label: 'عنوان دوکلمه‌ای', text: 'ONE CAR' },
-  { id: 'sentence-excerpt', label: 'یک جمله از متن کتاب', text: 'WHY DO WE WIN?' },
+  { id: 'title-word', label: 'نمونه فرضی · یک کلمه از عنوان', text: 'DOG' },
+  { id: 'two-word-title', label: 'نمونه فرضی · عنوان دوکلمه‌ای', text: 'ONE CAR' },
+  { id: 'sentence-excerpt', label: 'متن آزمایشی · یک جمله', text: 'WHY DO WE WIN?' },
 ];
 
 const WORD_COUNT_PRESETS = [100, 1_000, 10_000, 50_000, 100_000] as const;
@@ -220,13 +220,17 @@ const Ch6HiddenBookScene: React.FC<SceneComponentProps<Ch6BookState>> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div className="rounded-lg bg-[#0A0E17] border border-slate-800 px-3 py-2.5">
-            <span className="block text-[11px] text-[#939CAD]">نویسه (حدود ۶ حرف/کلمه)</span>
+            <span className="block text-[11px] text-[#939CAD]">
+              نویسه ({formatFaNumber(bookEstimate.charsPerWordAssumption)} نویسه/کلمه، تقریبی)
+            </span>
             <strong className="text-sm text-[#F4F1EA] tabular-nums">
               {formatFaNumber(bookEstimate.estimatedCharacters)} نویسه
             </strong>
           </div>
           <div className="rounded-lg bg-[#0A0E17] border border-slate-800 px-3 py-2.5">
-            <span className="block text-[11px] text-[#939CAD]">طول کد عددی (۲×)</span>
+            <span className="block text-[11px] text-[#939CAD]">
+              طول کد عددی ({formatFaNumber(bookEstimate.digitsPerCharAssumption)} رقم/نویسه)
+            </span>
             <strong className="text-sm text-amber-300 tabular-nums">
               {formatFaNumber(bookEstimate.encodedDigits)} رقم
             </strong>
@@ -237,6 +241,38 @@ const Ch6HiddenBookScene: React.FC<SceneComponentProps<Ch6BookState>> = ({
               {formatFaNumber(bookEstimate.availablePiDigits)} رقم
             </strong>
           </div>
+        </div>
+
+        <div className="rounded-xl stage-well p-3.5 space-y-1.5 text-xs text-[#C7CDD8] leading-relaxed">
+          <p className="font-semibold text-[#F4F1EA]">
+            تفکیک دقیق احتمال در برآورد کتاب (مدلِ تقریبی و مستقل):
+          </p>
+          <ul className="space-y-1">
+            <li>
+              • احتمالِ تک‌جایگاهی (<span dir="ltr" className="font-mono">10^-L</span>): حدود{' '}
+              <span dir="ltr" className="font-mono text-amber-300">
+                10^-{formatFaNumber(bookEstimate.encodedDigits)}
+              </span>
+              {bookEstimate.singlePositionProbability > 0
+                ? ` (${formatScientificProbability(bookEstimate.singlePositionProbability)})`
+                : ' (بسیار کوچک‌تر از دقت اعداد معمولی)'}
+            </li>
+            <li>
+              • تعداد جایگاه‌های شروعِ ممکن در {formatFaNumber(bookEstimate.availablePiDigits)} رقم (<span dir="ltr" className="font-mono">N − L + 1</span>):{' '}
+              <strong className="text-[#F4F1EA] tabular-nums">
+                {formatFaNumber(bookEstimate.possibleStartPositions)} پنجره
+              </strong>
+            </li>
+            <li>
+              • احتمال کلیِ مدلِ مستقل (<span dir="ltr" className="font-mono">1 − (1 − 10^-L)^(N−L+1)</span>):{' '}
+              <strong className="text-sky-300 tabular-nums">
+                {bookEstimate.exceedsLocalDataset
+                  ? 'دقیقاً ۰ (طول رشته از دادهٔ محلی بزرگ‌تر است)'
+                  : formatPercentFa(bookEstimate.approxOccurrenceInLocalDataset, 4)}
+              </strong>{' '}
+              — متنِ طبیعی زبانِ واقعی ساختار تصادفی مستقل (i.i.d.) ندارد، پس این عدد فقط یک تقریبِ نظری است.
+            </li>
+          </ul>
         </div>
 
         <div
@@ -295,7 +331,7 @@ const Ch6HiddenBookScene: React.FC<SceneComponentProps<Ch6BookState>> = ({
       deepDiveLabel="آیا حتی با ابررایانه‌ها کسی کتابی را در π پیدا کرده است؟"
       deepDive={
         <p>
-          رکوردهای جهانیِ محاسبهٔ π به ده‌ها تریلیون رقم (حدود ۱۰¹⁴ رقم) رسیده‌اند که فقط برای رشته‌های کوتاه (در حدود ۱۲ تا ۱۵ رقم) فضای کافی دارد. هیچ ابررایانه‌ای نمی‌تواند به رقمی در مقیاس ۱۰ به توان چند صد هزار برسد؛ ضمن اینکه نرمال‌بودن π نیز هنوز در ریاضیات اثبات نشده است.
+          رکوردِ جهانی محاسبهٔ π به <strong>۳۱۴ تریلیون رقم</strong> (<span dir="ltr" className="font-mono">314 × 10¹²</span>، محاسبه‌شده توسط StorageReview و Micron با نرم‌افزار <span dir="ltr" className="font-mono">y-cruncher</span>؛ ثبت گینس در نوامبر ۲۰۲۵ و انتشار عمومی در مارس ۲۰۲۶) رسیده است که باز هم فقط برای رشته‌های کوتاه (در حدود ۱۴ تا ۱۵ رقم) فضای مناسب دارد. هیچ ابررایانه‌ای نمی‌تواند به مقیاس <span dir="ltr" className="font-mono">10^600000</span> برسد؛ ضمن اینکه هیچ رکورد متناهی نمی‌تواند نرمال‌بودن π را ثابت کند.
         </p>
       }
       onContinue={() => goNext()}

@@ -18,7 +18,7 @@ import {
   generateDeterministicDigitStreamPrefix,
   inspectStreamForPattern,
 } from './infinityLab';
-import { createPrng } from './prng';
+import { createIsolatedStreamRng, createPrng, normalizeSeed, PRNG_STREAMS } from './prng';
 import { formatFaNumber } from './persianFormat';
 import {
   findAllMatchIndices,
@@ -50,8 +50,8 @@ export const PI_PATTERN_PRESETS: readonly NamedPiPresetMeta[] = [
   {
     id: 'birthdate',
     query: '800102',
-    label: 'تاریخ تولد نمونه',
-    hint: '۲ فروردین ۱۳۸۰',
+    label: 'تاریخ نمونه (ازپیش‌تعیین‌شده)',
+    hint: '۲ فروردین ۱۳۸۰ · مثال ازپیش‌تعیین‌شده',
   },
   {
     id: 'seq-1234',
@@ -1310,41 +1310,141 @@ export function inspectConversationInPi(
   };
 }
 
+export interface Ch6PostHocExampleMeta {
+  readonly text: string;
+  readonly word: string;
+  readonly digits: string;
+  readonly firstPosition1Based: number;
+  readonly label: string;
+  readonly labelFa: string;
+  readonly noteFa: string;
+  readonly warningFa: string;
+}
+
+const POST_HOC_NO_EXPLANATION =
+  'کلمهٔ «NO» به‌دلیل آن انتخاب شده که با کد ۰۰–۳۹ برابر 1415 می‌شود و درست در رقم اولِ π (3.14159…) دیده می‌شود؛ این یک مثال انتخاب‌شده پس از مشاهده است و نشانهٔ طراحی عمدی یا پیام پنهان نیست.';
+
+export const CH6_POST_HOC_EXAMPLE: Ch6PostHocExampleMeta = {
+  text: 'NO',
+  word: 'NO',
+  digits: '1415',
+  firstPosition1Based: 1,
+  label: 'مثال انتخاب‌شده پس از مشاهده (سوگیری انتخاب)',
+  labelFa: 'مثال انتخاب‌شده پس از مشاهده (سوگیری انتخاب)',
+  noteFa: POST_HOC_NO_EXPLANATION,
+  warningFa: POST_HOC_NO_EXPLANATION,
+};
+
+export const CH6_ENGLISH_WORD_POOL = [
+  'HI',
+  'PI',
+  'OK',
+  'GO',
+  'UP',
+  'WE',
+  'ONE',
+  'TWO',
+  'WIN',
+  'CAR',
+  'DOG',
+  'SUN',
+  'BOOK',
+  'MATH',
+  'CODE',
+  'TIME',
+] as const;
+
+/**
+ * Picks a deterministic English test word from an isolated Seed PRNG stream,
+ * keeping random trials separate from the post-hoc "NO" (1415) illustration.
+ */
+export function pickSeededEnglishWord(options: {
+  seed: string;
+  runNumber?: number;
+  excludeWord?: string;
+}): string {
+  const cleanSeed = normalizeSeed(options.seed);
+  const safeRun =
+    options.runNumber !== undefined && Number.isFinite(options.runNumber)
+      ? Math.max(1, Math.floor(options.runNumber))
+      : 1;
+  const rng = createIsolatedStreamRng(
+    cleanSeed,
+    PRNG_STREAMS.ENGLISH_WORD_TRIAL,
+    `run=${safeRun}`
+  );
+  const excluded = options.excludeWord?.trim().toUpperCase();
+  const candidates = excluded
+    ? CH6_ENGLISH_WORD_POOL.filter((w) => w !== excluded)
+    : CH6_ENGLISH_WORD_POOL;
+  const list = candidates.length > 0 ? candidates : CH6_ENGLISH_WORD_POOL;
+  return list[rng.nextInt(list.length)];
+}
+
 export interface BookScaleEstimate {
   readonly wordCount: number;
+  readonly charsPerWordAssumption: number;
+  readonly digitsPerCharAssumption: number;
   readonly estimatedCharacters: number;
   readonly encodedDigits: number;
   readonly availablePiDigits: number;
+  readonly possibleStartPositions: number;
   readonly exceedsLocalDataset: boolean;
+  readonly singlePositionProbability: number;
+  readonly approxOccurrenceInLocalDataset: number;
   readonly expectedWaitDigitsLog10: number;
+  readonly isUniformIidApproximation: boolean;
   readonly cannotSearchReason: string;
 }
 
 /**
- * Computes exact encoding-length growth and local search feasibility for a
+ * Computes approximate encoding-length growth and local search feasibility for a
  * text of `wordCount` words using the fixed 2-digit codebook (~6 chars/word).
+ * Separates valid start positions (N - L + 1) from single-position probability (10^-L)
+ * and explicitly marks outputs as rough IID-model approximations (natural text is not IID).
  */
 export function estimateBookScaleMetrics(
   wordCount: number,
   availablePiDigits = 100_000
 ): BookScaleEstimate {
+  const charsPerWordAssumption = 6;
+  const digitsPerCharAssumption = 2;
   const safeWords = Math.max(1, Math.min(200_000, Math.floor(wordCount)));
-  const estimatedCharacters = safeWords * 6;
-  const encodedDigits = estimatedCharacters * 2;
+  const estimatedCharacters = safeWords * charsPerWordAssumption;
+  const encodedDigits = estimatedCharacters * digitsPerCharAssumption;
   const safeAvailable = Math.max(1, Math.floor(availablePiDigits));
   const exceedsLocalDataset = encodedDigits > safeAvailable;
+  const possibleStartPositions = Math.max(0, safeAvailable - encodedDigits + 1);
+  const singlePositionProb =
+    encodedDigits <= 300 ? Math.pow(10, -encodedDigits) : 0;
+  const approxOccurrenceInLocalDataset =
+    !exceedsLocalDataset && singlePositionProb > 0 && possibleStartPositions > 0
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            1 - Math.exp(possibleStartPositions * Math.log1p(-singlePositionProb))
+          )
+        )
+      : 0;
 
   const cannotSearchReason = exceedsLocalDataset
-    ? `فقط کد عددی این متن ${formatFaNumber(encodedDigits)} رقم است؛ یعنی از کل ${formatFaNumber(safeAvailable)} رقمِ محلیِ ما بزرگ‌تر است و اصلاً در این داده جا نمی‌شود.`
-    : `با اینکه ${formatFaNumber(encodedDigits)} رقم در حافظه جا می‌شود، احتمال ظاهر شدن اتفاقی آن در ${formatFaNumber(safeAvailable)} رقم اول تقریباً برابر با ۱ تقسیم بر ۱۰ به توان ${formatFaNumber(encodedDigits)} است.`;
+    ? `طبق فرض تقریبی (میانگین ۶ نویسه در هر واژه و کد ۲رقمی)، کد عددی این متن حدود ${formatFaNumber(encodedDigits)} رقم است؛ یعنی از کل ${formatFaNumber(safeAvailable)} رقمِ محلیِ ما بزرگ‌تر است و حتی یک جایگاه شروع هم در این داده جا نمی‌شود (۰ جایگاه شروع).`
+    : `با اینکه ${formatFaNumber(encodedDigits)} رقم در ${formatFaNumber(safeAvailable)} رقم جا می‌شود و ${formatFaNumber(possibleStartPositions)} جایگاه شروعِ ممکن وجود دارد، در مدل تقریبیِ ارقام مستقل و یکنواخت شانسِ هر جایگاه حدود ۱ در ۱۰ به توان ${formatFaNumber(encodedDigits)} است؛ بنابراین احتمال کلیِ ظاهر شدنِ اتفاقی آن با فرمول ۱ − (۱ − ۱۰⁻ᴸ)^(N−L+۱) تقریباً ناچیز می‌ماند (و متن واقعیِ کتاب هم توزیع یکنواخت مستقل ندارد).`;
 
   return {
     wordCount: safeWords,
+    charsPerWordAssumption,
+    digitsPerCharAssumption,
     estimatedCharacters,
     encodedDigits,
     availablePiDigits: safeAvailable,
+    possibleStartPositions,
     exceedsLocalDataset,
+    singlePositionProbability: singlePositionProb,
+    approxOccurrenceInLocalDataset,
     expectedWaitDigitsLog10: encodedDigits,
+    isUniformIidApproximation: true,
     cannotSearchReason,
   };
 }

@@ -117,6 +117,19 @@ export interface FinalLabSessionSnapshots {
 
 export const FINAL_LAB_HUB_SCENE_ID = 'lab-hub';
 
+/**
+ * Final Lab hub counts as completed only once the learner explores all 4 lab
+ * experiments or explicitly clicks the completion action.
+ */
+export function canMarkLabHubCompleted(
+  visitedExperiments: readonly LabExperimentId[],
+  explicitComplete = false
+): boolean {
+  if (explicitComplete) return true;
+  const uniqueCount = new Set(visitedExperiments).size;
+  return uniqueCount >= FINAL_LAB_EXPERIMENTS.length;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Experiment 1 — Build Your Own Sequence (Constant / Repeating / Random)     */
 /* -------------------------------------------------------------------------- */
@@ -525,12 +538,12 @@ export interface FinalLabTextPreset {
 }
 
 export const FINAL_LAB_TEXT_PRESETS: readonly FinalLabTextPreset[] = [
-  { text: 'NO', hint: '۱۴۱۵ — جایگاه ۱' },
   { text: 'HI', hint: '۰۸۰۹ — ۴ رقم' },
   { text: 'PI', hint: '۱۶۰۹ — ۴ رقم' },
   { text: 'ONE', hint: '۶ رقم' },
   { text: 'MATH', hint: '۸ رقم' },
   { text: 'HELLO PI', hint: '۱۶ رقم' },
+  { text: 'NO', hint: '۱۴۱۵ — انتخاب پس‌از‌مشاهده' },
 ];
 
 export interface TextToPiEvaluation {
@@ -905,7 +918,7 @@ export const SARA_CHALLENGES: readonly SaraChallengeItem[] = [
         label: 'نه؛ ریاضی‌دان‌ها ثابت کرده‌اند که خیلی از عددها هرگز در π نمی‌آیند.',
         isBest: false,
         saraReply:
-          'نه، چنین چیزی هم اثبات نشده است! اتفاقاً در تریلیون‌ها رقم محاسبه‌شده رفتار آماری π بسیار یکنواخت دیده شده؛ اما مشاهده جای اثبات را نمی‌گیرد.',
+          'نه، چنین چیزی هم اثبات نشده است! اتفاقاً تا رکورد ۳۱۴ تریلیون رقم محاسبه‌شده (ثبت گینس در نوامبر ۲۰۲۵ و انتشار در مارس ۲۰۲۶) رفتار آماری π بسیار یکنواخت دیده شده؛ اما مشاهده در هر طول متناهی جای اثبات را نمی‌گیرد.',
       },
       {
         id: 'depends-on-unproven-normality',

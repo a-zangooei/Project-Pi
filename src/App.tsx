@@ -108,7 +108,7 @@ function ExperienceShell() {
         className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 sm:px-6 sm:py-8 space-y-6 focus:outline-none"
       >
         <ExperienceProgressBar />
-        <SceneRenderer />
+        <SceneRenderer onOpenSeedDrawer={() => setDrawerOpen(true)} />
         <SceneFooterNav />
       </main>
 

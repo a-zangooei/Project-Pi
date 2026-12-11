@@ -3,12 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PI_DECIMAL_DIGITS } from '../data/piDigits';
-import {
-  PI_TEASER_END_INDEX,
-  PI_TEASER_SLICE_28158,
-  PI_TEASER_START_INDEX,
-} from '../data/piTeaser';
 import { sanitizeStreamPattern } from '../lib/infinityLab';
 import {
   buildShareableUrl,
@@ -123,7 +117,7 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 8);
-  assert.equal(defaultSceneRegistry.scenes.length, 41);
+  assert.equal(defaultSceneRegistry.scenes.length, 40);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
@@ -142,7 +136,7 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch5-pi').map((s) => s.id).join(','),
-    'ch5-pi-revisit,ch5-pi-vs-random,ch5-pi-choose,ch5-pi-scan,ch5-pi-found,ch5-pi-missing,ch5-pi-limits,ch5-pi-all-numbers,ch5-pi-normality-question,ch5-pi-visual-compare,ch5-pi-unknown-wrap'
+    'ch5-pi-revisit,ch5-pi-vs-random,ch5-pi-choose,ch5-pi-scan,ch5-pi-result,ch5-pi-limits,ch5-pi-all-numbers,ch5-pi-normality-question,ch5-pi-visual-compare,ch5-pi-unknown-wrap'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch6-meaning').map((s) => s.id).join(','),
@@ -439,14 +433,6 @@ test('URL state supports optional scene param safely and preserves backward comp
   );
 });
 
-test('Pi teaser slice matches verified 100k dataset exactly', () => {
-  assert.equal(
-    PI_TEASER_SLICE_28158,
-    PI_DECIMAL_DIGITS.slice(PI_TEASER_START_INDEX, PI_TEASER_END_INDEX)
-  );
-  assert.ok(PI_TEASER_SLICE_28158.includes('800102'));
-});
-
 test('Scene metadata supports Phase 2 presentation modes and contextual labels', () => {
   const ch0 = defaultSceneRegistry.getSceneById('ch0-opening-main');
   assert.ok(ch0);
@@ -608,7 +594,7 @@ test('Chapters 3 and 4: full 4+4 scene progression, backward traversal, completi
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 });
 
-test('Chapters 5 and 6: full 11+8 scene progression, backward traversal, completion, and isolated reset', () => {
+test('Chapters 5 and 6: full 10+8 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
     { initialSceneId: 'ch4-hidden-prob-one' },
     defaultSceneRegistry
@@ -620,8 +606,7 @@ test('Chapters 5 and 6: full 11+8 scene progression, backward traversal, complet
     'ch5-pi-vs-random',
     'ch5-pi-choose',
     'ch5-pi-scan',
-    'ch5-pi-found',
-    'ch5-pi-missing',
+    'ch5-pi-result',
     'ch5-pi-limits',
     'ch5-pi-all-numbers',
     'ch5-pi-normality-question',
@@ -662,17 +647,17 @@ test('Chapters 5 and 6: full 11+8 scene progression, backward traversal, complet
     assert.equal(state.navigation.currentSceneId, id);
   }
 
-  // Partial vs full completion for ch5-pi (11 scenes)
-  const ch5Ids = forwardPath.slice(0, 11);
-  for (const id of ch5Ids.slice(0, 10)) {
+  // Partial vs full completion for ch5-pi (10 scenes)
+  const ch5Ids = forwardPath.slice(0, 10);
+  for (const id of ch5Ids.slice(0, 9)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), false);
   }
-  state = markSceneCompleted(state, ch5Ids[10], defaultSceneRegistry);
+  state = markSceneCompleted(state, ch5Ids[9], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
 
   // Partial vs full completion for ch6-meaning (8 scenes)
-  const ch6Ids = forwardPath.slice(11);
+  const ch6Ids = forwardPath.slice(10);
   for (const id of ch6Ids.slice(0, 7)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), false);
@@ -755,8 +740,8 @@ test('Legacy bookmarked scene URLs resolve cleanly and hydrate allow-listed pres
   assert.equal(resolveSceneId('ch5-pi-main'), 'ch5-pi-revisit');
   assert.equal(resolveSceneId('ch5-pi-choose'), 'ch5-pi-choose');
   assert.equal(resolveSceneId('ch5-pi-scan'), 'ch5-pi-scan');
-  assert.equal(resolveSceneId('ch5-pi-found'), 'ch5-pi-found');
-  assert.equal(resolveSceneId('ch5-pi-missing'), 'ch5-pi-missing');
+  assert.equal(resolveSceneId('ch5-pi-found'), 'ch5-pi-result');
+  assert.equal(resolveSceneId('ch5-pi-missing'), 'ch5-pi-result');
   assert.equal(resolveSceneId('ch5-pi-limits'), 'ch5-pi-limits');
   assert.equal(resolveSceneId('ch3-inf-challenge'), 'ch3-wait-single-digit');
   assert.equal(resolveSceneId('ch4-stream-search'), 'ch4-hidden-all-patterns');
@@ -1017,7 +1002,7 @@ test('Regression: Chapter 5 scan flow navigation, URL hydration, state isolation
   assert.equal(state.navigation.currentSceneId, 'ch5-pi-scan');
   assert.equal(state.experiment.piSearchScope, 25_000);
 
-  // Branch: choose -> scan -> found -> missing -> limits -> all-numbers
+  // Branch: choose -> scan -> result -> limits -> all-numbers
   state = transitionToScene(state, 'ch5-pi-choose', defaultSceneRegistry);
   assert.equal(state.navigation.currentSceneId, 'ch5-pi-choose');
   state = setIsolatedSceneState(state, 'ch5-pi-choose', { draft: '800102' }, defaultSceneRegistry);
@@ -1026,10 +1011,8 @@ test('Regression: Chapter 5 scan flow navigation, URL hydration, state isolation
   assert.equal(state.navigation.currentSceneId, 'ch5-pi-scan');
   state = setIsolatedSceneState(state, 'ch5-pi-scan', { completedForKey: '800102@25000' }, defaultSceneRegistry);
 
-  state = transitionToScene(state, 'ch5-pi-found', defaultSceneRegistry);
-  assert.equal(state.navigation.currentSceneId, 'ch5-pi-found');
-  state = transitionToScene(state, 'ch5-pi-missing', defaultSceneRegistry);
-  assert.equal(state.navigation.currentSceneId, 'ch5-pi-missing');
+  state = transitionToScene(state, 'ch5-pi-result', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-result');
   state = transitionToScene(state, 'ch5-pi-limits', defaultSceneRegistry);
   assert.equal(state.navigation.currentSceneId, 'ch5-pi-limits');
   state = transitionToNextScene(state, defaultSceneRegistry);

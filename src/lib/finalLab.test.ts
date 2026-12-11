@@ -5,9 +5,11 @@ import { PI_DECIMAL_DIGITS } from '../data/piDigits';
 import { patternExistsInPeriodicInfinite } from './infinityFoundations';
 import { CH6_LATIN_CODEBOOK } from './investigationLab';
 import {
+  canMarkLabHubCompleted,
   evaluateTextForPiLab,
   FINAL_LAB_EXPERIMENTS,
   FINAL_LAB_MAX_PI_SEARCH_DIGITS,
+  FINAL_LAB_TEXT_PRESETS,
   FINAL_OPEN_QUESTION,
   FINAL_PROJECT_TAKEAWAYS,
   inspectCustomSequence,
@@ -235,4 +237,24 @@ test('Part 3 & 4: catalog, 6 conversational challenges, and 6 conclusion takeawa
   }
   // Best answer is not stuck in one fixed slot across all 6 challenges
   assert.ok(bestPositions.size >= 3);
+});
+
+test('Phase 1: Final Lab hub completion requires all 4 experiments or explicit completion, and text presets label post-hoc NO', () => {
+  assert.equal(canMarkLabHubCompleted([]), false);
+  assert.equal(canMarkLabHubCompleted(['sequence-builder']), false);
+  assert.equal(canMarkLabHubCompleted(['sequence-builder', 'sequence-builder', 'rare-pattern']), false);
+  assert.equal(
+    canMarkLabHubCompleted(['sequence-builder', 'rare-pattern', 'pi-search'], false),
+    false
+  );
+  assert.equal(
+    canMarkLabHubCompleted(['sequence-builder', 'rare-pattern', 'pi-search', 'text-to-pi'], false),
+    true
+  );
+  assert.equal(canMarkLabHubCompleted([], true), true);
+
+  const noPreset = FINAL_LAB_TEXT_PRESETS.find((p) => p.text === 'NO');
+  assert.ok(noPreset);
+  assert.ok(noPreset.hint.includes('پس‌از‌مشاهده'));
+  assert.notEqual(FINAL_LAB_TEXT_PRESETS[0].text, 'NO');
 });

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertCircle, Check, HelpCircle } from 'lucide-react';
+import { AlertCircle, Check, HelpCircle, RotateCcw } from 'lucide-react';
 import type { SceneComponentProps } from '../../../experience/types';
 import { STORY_BEAT } from '../../../experience/storyFlow';
 import { usePiDigits } from '../../../data/usePiDigits';
@@ -96,10 +96,14 @@ const Ch5PiNormalityQuestionScene: React.FC<SceneComponentProps<Ch5NormalityStat
   const probeDigit = sceneState?.probeDigit ?? '7';
   const beat = sceneState?.beat ?? STORY_BEAT.PREDICT;
 
-  const { digits: loadedPiDigits } = usePiDigits({ enabled: true });
-  const piSample1000 = (loadedPiDigits ?? PI_OPENING_DIGITS).slice(0, 1000);
+  const { digits: loadedPiDigits, isLoading, error, retry } = usePiDigits({ enabled: true });
+  const piSample1000 = loadedPiDigits ? loadedPiDigits.slice(0, 1000) : null;
 
-  const sampleSequences = useMemo<Record<SequenceKindId, string>>(
+  const sampleSequences = useMemo<{
+    repeating: string;
+    'irrational-non-normal': string;
+    pi: string | null;
+  }>(
     () => ({
       repeating: buildRepeatingDigitSequence('142857', 1000),
       'irrational-non-normal': buildNonNormalIrrationalDigits(1000),
@@ -109,14 +113,16 @@ const Ch5PiNormalityQuestionScene: React.FC<SceneComponentProps<Ch5NormalityStat
   );
 
   const probeResults = useMemo(() => {
-    const out: Record<SequenceKindId, { count: number; firstPos1: number | null }> = {
-      repeating: { count: 0, firstPos1: null },
-      'irrational-non-normal': { count: 0, firstPos1: null },
-      pi: { count: 0, firstPos1: null },
+    const out: Record<SequenceKindId, { count: number; firstPos1: number | null } | null> = {
+      repeating: null,
+      'irrational-non-normal': null,
+      pi: null,
     };
 
     for (const id of ['repeating', 'irrational-non-normal', 'pi'] as const) {
-      const matches = findAllMatchIndices(sampleSequences[id], probeDigit);
+      const seq = sampleSequences[id];
+      if (!seq) continue;
+      const matches = findAllMatchIndices(seq, probeDigit);
       out[id] = {
         count: matches.length,
         firstPos1: matches.length > 0 ? matches[0] + 1 : null,
@@ -149,12 +155,30 @@ const Ch5PiNormalityQuestionScene: React.FC<SceneComponentProps<Ch5NormalityStat
         </p>
       </div>
 
+      {error && !loadedPiDigits && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-100"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={retry}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-400 px-3 py-1.5 font-semibold text-slate-950"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>تلاش دوباره</span>
+          </button>
+        </div>
+      )}
+
       {/* 3-card interactive comparison separating irrational vs normal */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {EXAMPLE_META.map((item) => {
           const selected = activeExample === item.id;
           const res = probeResults[item.id];
-          const sampleSlice = sampleSequences[item.id].slice(0, 28);
+          const seq = sampleSequences[item.id];
+          const sampleSlice = (seq ?? PI_OPENING_DIGITS).slice(0, 28);
 
           return (
             <button
@@ -206,16 +230,24 @@ const Ch5PiNormalityQuestionScene: React.FC<SceneComponentProps<Ch5NormalityStat
               </div>
 
               <div className="border-t border-slate-800/80 pt-2 text-xs tabular-nums">
-                <span className="text-[#939CAD]">
-                  در {formatFaNumber(sampleSequences[item.id].length)} رقم اول{' '}
-                  <span dir="ltr" className="font-mono text-[#F4F1EA]">
-                    {probeDigit}
+                {seq && res ? (
+                  <>
+                    <span className="text-[#939CAD]">
+                      در {formatFaNumber(seq.length)} رقم اول{' '}
+                      <span dir="ltr" className="font-mono text-[#F4F1EA]">
+                        {probeDigit}
+                      </span>
+                      :{' '}
+                    </span>
+                    <strong className={res.count > 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                      {res.count > 0 ? `${formatFaNumber(res.count)} بار` : '۰ بار (نیست!)'}
+                    </strong>
+                  </>
+                ) : (
+                  <span className="text-[#939CAD]">
+                    {isLoading ? 'در حال بارگذاری ۱٬۰۰۰ رقم π…' : 'دادهٔ ۱٬۰۰۰ رقمی π در دسترس نیست'}
                   </span>
-                  :{' '}
-                </span>
-                <strong className={res.count > 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                  {res.count > 0 ? `${formatFaNumber(res.count)} بار` : '۰ بار (نیست!)'}
-                </strong>
+                )}
               </div>
             </button>
           );
@@ -270,7 +302,7 @@ const Ch5PiNormalityQuestionScene: React.FC<SceneComponentProps<Ch5NormalityStat
   );
 
   const nonNormalMissingDigit =
-    probeResults['irrational-non-normal'].count === 0;
+    (probeResults['irrational-non-normal']?.count ?? 0) === 0;
 
   return (
     <StoryScene

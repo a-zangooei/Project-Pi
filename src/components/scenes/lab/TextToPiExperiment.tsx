@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { AlertCircle, Check, HelpCircle, Info, RotateCcw } from 'lucide-react';
+import { AlertCircle, Check, HelpCircle, Info, RotateCcw, Shuffle } from 'lucide-react';
 import { usePiDigits } from '../../../data/usePiDigits';
 import {
   evaluateTextForPiLab,
@@ -10,10 +10,13 @@ import {
 } from '../../../lib/finalLab';
 import {
   CH6_LATIN_CODEBOOK,
+  CH6_POST_HOC_EXAMPLE,
   DEFAULT_PI_SEARCH_SCOPE,
   describePiSearchOutcome,
   PI_SEARCH_SCOPES,
+  pickSeededEnglishWord,
 } from '../../../lib/investigationLab';
+import { DEFAULT_SEED } from '../../../lib/prng';
 import { formatFaNumber } from '../../../lib/persianFormat';
 import {
   CenteredDigitRibbon,
@@ -22,18 +25,23 @@ import {
 } from '../../stage';
 
 interface TextToPiExperimentProps {
+  seed?: string;
   reducedMotion: boolean;
   onSnapshot: (snapshot: NonNullable<FinalLabSessionSnapshots['textToPi']>) => void;
 }
 
-const DEFAULT_TEXT = 'NO';
-
 export const TextToPiExperiment: React.FC<TextToPiExperimentProps> = ({
+  seed = DEFAULT_SEED,
   reducedMotion,
   onSnapshot,
 }) => {
   const inputId = useId();
-  const [rawText, setRawText] = useState(DEFAULT_TEXT);
+  const initialSeededWord = useMemo(
+    () => pickSeededEnglishWord({ seed, runNumber: 1 }),
+    [seed]
+  );
+  const [rawText, setRawText] = useState(initialSeededWord);
+  const [wordRoll, setWordRoll] = useState(1);
   const [scope, setScope] = useState<number>(DEFAULT_PI_SEARCH_SCOPE);
 
   const { digits, isLoading, error, retry } = usePiDigits({ enabled: true });
@@ -68,8 +76,15 @@ export const TextToPiExperiment: React.FC<TextToPiExperimentProps> = ({
   }, [encValid, encNormalized, encDigitLength, searched, found, firstPos, scope, onSnapshot]);
 
   const handleReset = () => {
-    setRawText(DEFAULT_TEXT);
+    setWordRoll(1);
+    setRawText(pickSeededEnglishWord({ seed, runNumber: 1 }));
     setScope(DEFAULT_PI_SEARCH_SCOPE);
+  };
+
+  const handleRandomWord = () => {
+    const nextRoll = wordRoll + 1;
+    setWordRoll(nextRoll);
+    setRawText(pickSeededEnglishWord({ seed, runNumber: nextRoll }));
   };
 
   return (
@@ -125,6 +140,14 @@ export const TextToPiExperiment: React.FC<TextToPiExperimentProps> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={handleRandomWord}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-sky-400/60 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/20 transition-colors min-h-[42px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>کلمهٔ تصادفی از Seed</span>
+          </button>
         </div>
 
         <div className="space-y-1.5">
@@ -140,7 +163,7 @@ export const TextToPiExperiment: React.FC<TextToPiExperimentProps> = ({
             data-testid="lab-text-input"
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
-            placeholder="e.g. NO, HI, MATH"
+            placeholder="e.g. HI, PI, MATH"
             className="w-full rounded-xl border border-slate-700/90 bg-[#070A12] px-4 py-2.5 font-mono text-base text-[#F4F1EA] placeholder:text-slate-500 text-left min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           />
         </div>
@@ -299,6 +322,11 @@ export const TextToPiExperiment: React.FC<TextToPiExperimentProps> = ({
                     <p className="text-xs sm:text-sm text-[#C7CDD8] leading-relaxed">
                       {outcome.detail}
                     </p>
+                    {evaluation.encoding.normalizedText === CH6_POST_HOC_EXAMPLE.text && (
+                      <p className="rounded-lg border border-amber-400/35 bg-amber-500/8 px-3 py-2 text-xs text-amber-200 leading-relaxed">
+                        {CH6_POST_HOC_EXAMPLE.warningFa}
+                      </p>
+                    )}
                   </div>
                 )}
               </>

@@ -12,6 +12,30 @@
 
 export const DEFAULT_SEED = 'PI2026';
 
+/**
+ * Canonical isolated stream identifiers so independent experiments never
+ * interfere with one another's PRNG consumption under a shared master seed.
+ */
+export const PRNG_STREAMS = {
+  OPENING_DIGIT_STREAM: 'ch0-opening-digit-stream-v1',
+  OPENING_TARGET_PATTERN: 'ch0-opening-target-pattern-v1',
+  OPENING_SAMPLE_LENGTH: 'ch0-opening-sample-length-v1',
+  OPENING_PLANT_POSITION: 'ch0-opening-plant-position-v1',
+  ENGLISH_WORD_TRIAL: 'ch6-english-word-trial-v1',
+  CH2_FAIR_DIE: 'ch2-fair-die',
+  CH2_FAIR_BINARY: 'ch2-fair-binary',
+  CH3_ATTEMPTS: 'ch3-attempts-v1',
+  CH4_STREAM_HUNT: 'ch4-stream-hunt-v1',
+  CH5_RANDOM_VS_PI: 'ch5-random-vs-pi-v1',
+  CH6_MULTI_PATTERN: 'ch6-posthoc-paired-v1',
+  CH6_SURPRISE_FACTORY: 'ch6-surprise-factory-v1',
+  FINAL_LAB_BUILDER: 'final-lab-builder-v1',
+  FINAL_LAB_RARE: 'final-lab-rare-v1',
+  FINAL_LAB_COMPARE: 'final-lab-compare-v1',
+} as const;
+
+export type PrngStreamId = (typeof PRNG_STREAMS)[keyof typeof PRNG_STREAMS];
+
 export interface DeterministicRng {
   readonly seed: string;
   readonly stream: string;
@@ -149,6 +173,18 @@ export function createPrng(seed: string, streamName = 'default'): DeterministicR
     nextDigit,
     nextDigits,
   };
+}
+
+/**
+ * Creates an isolated deterministic PRNG bound to (seed, streamId, optional sub-scope).
+ */
+export function createIsolatedStreamRng(
+  seed: string,
+  streamId: string,
+  scopeTag?: string
+): DeterministicRng {
+  const qualifiedStream = scopeTag ? `${streamId}:${scopeTag}` : streamId;
+  return createPrng(seed, qualifiedStream);
 }
 
 /**

@@ -157,5 +157,6 @@ export interface SceneComponentProps<TSceneState = unknown> {
   goNext: () => void;
   goPrev: () => void;
   goToScene: (sceneId: SceneId) => void;
+  onOpenSeedDrawer?: () => void;
   reducedMotion: boolean;
 }

@@ -11,8 +11,10 @@ import {
   CH5_KNOWLEDGE_STATEMENTS,
   CH5_PI_SEARCH_PRESETS,
   CH6_CONVERSATION_PRESETS,
+  CH6_ENGLISH_WORD_POOL,
   CH6_FINAL_STATEMENTS,
   CH6_LATIN_CODEBOOK,
+  CH6_POST_HOC_EXAMPLE,
   comparePatternInRandomAndPi,
   compareSentenceWordsVsWhole,
   computeDigitFrequencySummary,
@@ -24,6 +26,8 @@ import {
   getPiMatchContextSlice,
   inspectConversationInPi,
   PI_OPENING_DIGITS,
+  PI_PATTERN_PRESETS,
+  pickSeededEnglishWord,
   runPairedMultiPatternSimulation,
   scanRecognizablePatterns,
   searchPiWithinScope,
@@ -417,6 +421,34 @@ test('Phase 5: book-scale estimator and 6 final statements enforce scientific li
     CH6_FINAL_STATEMENTS.map((s) => s.isTrue),
     [false, false, true, false, true, true]
   );
+
+  // Book estimator explicitly records assumptions and possible start positions
+  assert.equal(shortEst.charsPerWordAssumption, 6);
+  assert.equal(shortEst.digitsPerCharAssumption, 2);
+  assert.equal(shortEst.possibleStartPositions, 100_000 - 6_000 + 1);
+  assert.equal(shortEst.isUniformIidApproximation, true);
+  assert.equal(bookEst.possibleStartPositions, 0);
+});
+
+test('Phase 1: post-hoc NO example is separated from seeded English word pool and presets are labeled', () => {
+  assert.ok(PI_PATTERN_PRESETS[0].label.includes('ازپیش‌تعیین‌شده'));
+  assert.equal(CH6_POST_HOC_EXAMPLE.word, 'NO');
+  assert.equal(CH6_POST_HOC_EXAMPLE.digits, '1415');
+  assert.equal(CH6_POST_HOC_EXAMPLE.firstPosition1Based, 1);
+  assert.ok(CH6_POST_HOC_EXAMPLE.labelFa.includes('سوگیری انتخاب'));
+  assert.equal(CH6_ENGLISH_WORD_POOL.includes('NO' as never), false);
+
+  const w1a = pickSeededEnglishWord({ seed: 'PI2026', runNumber: 1 });
+  const w1b = pickSeededEnglishWord({ seed: 'PI2026', runNumber: 1 });
+  assert.equal(w1a, w1b);
+  assert.ok((CH6_ENGLISH_WORD_POOL as readonly string[]).includes(w1a));
+
+  const wExcluded = pickSeededEnglishWord({
+    seed: 'PI2026',
+    runNumber: 1,
+    excludeWord: w1a,
+  });
+  assert.notEqual(wExcluded, w1a);
 });
 
 

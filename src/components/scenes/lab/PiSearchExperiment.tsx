@@ -60,7 +60,7 @@ export const PiSearchExperiment: React.FC<PiSearchExperimentProps> = ({
         <div className="space-y-1 min-w-0 flex-1">
           <h2 className="text-xl sm:text-2xl font-bold text-[#F4F1EA]">جست‌وجو در π</h2>
           <p className="text-sm text-[#C7CDD8] leading-relaxed">
-            همان موتور جست‌وجوی محلی فصل پنجم، روی ۱۰۰٬۰۰۰ رقم واقعیِ بعد از ممیز (بدون ارسال به سرور و بدون ذخیره در پیوند).
+            میزِ بازِ جست‌وجو در ۱۰۰٬۰۰۰ رقم واقعیِ بعد از ممیز (بدون ارسال به سرور یا ذخیره در پیوند)؛ اینجا نتیجهٔ جست‌وجو برای مقایسهٔ مستقیم در کنار آزمایش‌های سکه و دنبالهٔ تصادفی ثبت می‌شود (در فصل ۵ نقشهٔ تصویری و گام‌به‌گام آن را دیدی).
           </p>
         </div>
 

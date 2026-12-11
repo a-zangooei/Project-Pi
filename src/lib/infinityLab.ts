@@ -10,7 +10,7 @@
  *   attempt counts (e.g. 10^9) never falsely collapse to "0% miss" or "100% hit".
  */
 
-import { createPrng } from './prng';
+import { createIsolatedStreamRng, createPrng, normalizeSeed, PRNG_STREAMS } from './prng';
 import { findAllMatchIndices } from './piSearch';
 import { formatFaNumber } from './persianFormat';
 
@@ -593,4 +593,111 @@ export function computeDisjointDecimalMissMetrics(
     metrics,
   };
 }
+
+export interface OpeningStreamExperiment {
+  readonly seed: string;
+  readonly runNumber: number;
+  readonly plantedMode: boolean;
+  readonly wasPlanted: boolean;
+  readonly sampleLength: number;
+  readonly targetPattern: string;
+  readonly streamDigits: string;
+  readonly naturalDigits: string;
+  readonly naturalFound: boolean;
+  readonly found: boolean;
+  readonly firstIndex0Based: number | null;
+  readonly firstPosition1Based: number | null;
+  readonly totalMatches: number;
+  readonly candidatePositions: number;
+}
+
+/**
+ * Generates an honest, deterministic opening experiment from isolated PRNG streams:
+ * - sample length from OPENING_SAMPLE_LENGTH
+ * - target pattern from OPENING_TARGET_PATTERN
+ * - pseudorandom digit stream from OPENING_DIGIT_STREAM
+ *
+ * When `plantedMode` is false (default), searches `naturalDigits` honestly with zero injection.
+ * When `plantedMode` is true and the pattern was not naturally present, deterministically
+ * inserts `targetPattern` at an isolated seeded offset so learners can compare pure vs planted mode.
+ */
+export function generateOpeningExperiment(options: {
+  seed: string;
+  runNumber?: number;
+  patternLength?: 3 | 4 | 5;
+  plantedMode?: boolean;
+}): OpeningStreamExperiment {
+  const cleanSeed = normalizeSeed(options.seed);
+  const safeRun =
+    options.runNumber !== undefined && Number.isFinite(options.runNumber)
+      ? Math.max(1, Math.floor(options.runNumber))
+      : 1;
+  const safePatternLen: 3 | 4 | 5 =
+    options.patternLength === 3 || options.patternLength === 5 ? options.patternLength : 4;
+  const plantedMode = Boolean(options.plantedMode);
+
+  const lengthRng = createIsolatedStreamRng(
+    cleanSeed,
+    PRNG_STREAMS.OPENING_SAMPLE_LENGTH,
+    `run=${safeRun}`
+  );
+  const sampleLength = 96 + lengthRng.nextInt(49); // 96..144 deterministic digits
+
+  const targetRng = createIsolatedStreamRng(
+    cleanSeed,
+    PRNG_STREAMS.OPENING_TARGET_PATTERN,
+    `run=${safeRun}:k=${safePatternLen}`
+  );
+  const targetPattern = targetRng.nextDigits(safePatternLen);
+
+  const naturalDigits = generateDeterministicDigitStreamPrefix({
+    seed: cleanSeed,
+    streamName: formatStreamNameWithRun(PRNG_STREAMS.OPENING_DIGIT_STREAM, safeRun),
+    length: sampleLength,
+  });
+
+  const naturalInspection = inspectStreamForPattern(naturalDigits, targetPattern);
+  let streamDigits = naturalDigits;
+  let wasPlanted = false;
+
+  if (plantedMode && naturalInspection.totalMatches === 0) {
+    const minMargin = 10;
+    const maxStart = Math.max(minMargin, sampleLength - safePatternLen - minMargin);
+    const span = Math.max(1, maxStart - minMargin + 1);
+    const plantRng = createIsolatedStreamRng(
+      cleanSeed,
+      PRNG_STREAMS.OPENING_PLANT_POSITION,
+      `run=${safeRun}:k=${safePatternLen}`
+    );
+    const plantIndex = minMargin + plantRng.nextInt(span);
+    streamDigits =
+      naturalDigits.slice(0, plantIndex) +
+      targetPattern +
+      naturalDigits.slice(plantIndex + safePatternLen);
+    wasPlanted = true;
+  }
+
+  const finalInspection = wasPlanted
+    ? inspectStreamForPattern(streamDigits, targetPattern)
+    : naturalInspection;
+
+  return {
+    seed: cleanSeed,
+    runNumber: safeRun,
+    plantedMode,
+    wasPlanted,
+    sampleLength,
+    targetPattern,
+    streamDigits,
+    naturalDigits,
+    naturalFound: naturalInspection.totalMatches > 0,
+    found: finalInspection.totalMatches > 0,
+    firstIndex0Based:
+      finalInspection.firstMatchIndex >= 0 ? finalInspection.firstMatchIndex : null,
+    firstPosition1Based: finalInspection.firstPosition1Based,
+    totalMatches: finalInspection.totalMatches,
+    candidatePositions: finalInspection.candidatePositions,
+  };
+}
+
 

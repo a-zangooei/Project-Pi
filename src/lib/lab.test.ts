@@ -1,13 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../data/piDigits';
-import { createPrng, normalizeSeed, shuffleDeterministic } from './prng';
+import {
+  createIsolatedStreamRng,
+  createPrng,
+  normalizeSeed,
+  PRNG_STREAMS,
+  shuffleDeterministic,
+} from './prng';
 import { findAllMatchIndices, normalizeDigitInput, searchPiDigits } from './piSearch';
 import {
   approximateOccurrenceProbability,
   buildSmoothLogProbabilityCurve,
   exactPatternProbability,
+  getProbabilitySummary,
   runSeededSimulations,
   singlePositionProbability,
 } from './probability';
@@ -267,4 +277,59 @@ test('Coin toss streak probability & deterministic simulation accuracy', () => {
   assert.equal(curve[0].trials, 1);
   assert.ok(Math.abs(curve[0].probability - 1 / 32) < 1e-12);
   assert.ok(curve[curve.length - 1].probability > 0.99);
+});
+
+test('Phase 1: PRNG_STREAMS yields deterministic, seed-sensitive, isolated streams', () => {
+  const s1a = createIsolatedStreamRng('PI2026', PRNG_STREAMS.OPENING_DIGIT_STREAM, 'run=1').nextDigits(48);
+  const s1b = createIsolatedStreamRng('PI2026', PRNG_STREAMS.OPENING_DIGIT_STREAM, 'run=1').nextDigits(48);
+  const sOtherStream = createIsolatedStreamRng('PI2026', PRNG_STREAMS.OPENING_TARGET_PATTERN, 'run=1').nextDigits(48);
+  const sOtherSeed = createIsolatedStreamRng('SEED-B', PRNG_STREAMS.OPENING_DIGIT_STREAM, 'run=1').nextDigits(48);
+
+  assert.equal(s1a, s1b);
+  assert.notEqual(s1a, sOtherStream);
+  assert.notEqual(s1a, sOtherSeed);
+});
+
+test('Phase 1: 100k uniform-IID probability summary benchmarks and N - k + 1 start positions match math', () => {
+  const p4 = getProbabilitySummary('4821', 100_000);
+  assert.equal(p4.possibleStartPositions, 100_000 - 4 + 1);
+  assert.equal(p4.singlePositionProbability, 1e-4);
+  assert.ok(Math.abs(p4.exactSequenceProbability - 0.9999546) < 0.0001);
+
+  const p5 = getProbabilitySummary('48291', 100_000);
+  assert.equal(p5.possibleStartPositions, 100_000 - 5 + 1);
+  assert.equal(p5.singlePositionProbability, 1e-5);
+  assert.ok(Math.abs(p5.exactSequenceProbability - 0.6321) < 0.002);
+
+  const p6 = getProbabilitySummary('800102', 100_000);
+  assert.equal(p6.possibleStartPositions, 100_000 - 6 + 1);
+  assert.equal(p6.singlePositionProbability, 1e-6);
+  assert.ok(Math.abs(p6.exactSequenceProbability - 0.09516) < 0.002);
+});
+
+test('Phase 1: zero Math.random() calls exist anywhere under src/', () => {
+  const srcDir = path.resolve(process.cwd(), 'src');
+  const collectFiles = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...collectFiles(fullPath));
+      } else if (
+        entry.isFile() &&
+        /\.(ts|tsx|js|jsx|mjs)$/.test(entry.name) &&
+        !entry.name.endsWith('.test.ts')
+      ) {
+        out.push(fullPath);
+      }
+    }
+    return out;
+  };
+  for (const file of collectFiles(srcDir)) {
+    const content = fs
+      .readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+    assert.equal(/\bMath\.random\s*\(/.test(content), false, `Found Math.random() in ${file}`);
+  }
 });

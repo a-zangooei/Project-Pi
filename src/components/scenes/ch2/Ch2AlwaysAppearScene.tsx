@@ -207,7 +207,7 @@ const Ch2AlwaysAppearScene: React.FC<SceneComponentProps<Ch2AlwaysState>> = ({
       discoveryTone="discovery"
       discovery={
         <p>
-          در یک دنبالهٔ واقعاً تصادفی با شانس برابر برای هر رقم، شانسِ ندیدنِ هر الگوی محدود به صفر
+          در یک مدلِ تصادفیِ یکنواخت و مستقل با شانس برابر برای هر رقم، شانسِ ندیدنِ هر الگوی محدود به صفر
           نزدیک می‌شود؛ پس آن الگو با <strong className="text-[#F4F1EA]">احتمال یک</strong> ظاهر
           می‌شود. اما این به معنای <strong className="text-[#F4F1EA]">تضمین منطقی</strong> برای هر
           دنبالهٔ قابل‌تصور نیست — مثلاً صفِ بی‌پایانِ{' '}

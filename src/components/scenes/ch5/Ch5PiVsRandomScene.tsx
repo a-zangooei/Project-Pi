@@ -323,7 +323,7 @@ const Ch5PiVsRandomScene: React.FC<SceneComponentProps<Ch5VsRandomState>> = ({
     <StoryScene
       eyebrow="فصل ۵ · مقایسهٔ مستقیم"
       question="آیا π تصادفی است؟"
-      lead="حالا هر دو را در طولِ دقیقاً برابر کنار هم می‌گذاریم: یک دنبالهٔ تصادفیِ واقعی از ارقام ۰ تا ۹ و ارقام واقعیِ بعد از ممیز عدد π."
+      lead="حالا هر دو را در طولِ دقیقاً برابر کنار هم می‌گذاریم: یک دنبالهٔ شبه‌تصادفیِ یکنواخت از ارقام ۰ تا ۹ و ارقام واقعیِ بعد از ممیز عدد π."
       beat={beat}
       onBeatChange={(nextBeat) =>
         setSceneState((prev) => ({

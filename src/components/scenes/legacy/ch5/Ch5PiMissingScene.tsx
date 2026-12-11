@@ -1,16 +1,16 @@
 import React, { useMemo } from 'react';
 import { Expand, Eye, Scissors, Search } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../../../data/piDigits';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../../../../data/piDigits';
 import {
   DEFAULT_PI_SEARCH_SCOPE,
   searchPiWithinScope,
   suggestShorterPrefix,
-} from '../../../lib/investigationLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
-import { NarrativePrompt } from '../../stage/NarrativeBlock';
-import { DiscoveryHighlight, SceneContinue } from '../../stage/InteractionPrimitives';
-import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
+} from '../../../../lib/investigationLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
+import { NarrativePrompt } from '../../../stage/NarrativeBlock';
+import { DiscoveryHighlight, SceneContinue } from '../../../stage/InteractionPrimitives';
+import { CenteredDigitRibbon } from '../../../stage/CenteredDigitRibbon';
 
 interface Ch5MissingState {
   overrideQuery: string | null;
