@@ -6,6 +6,12 @@ import { generateDeterministicDigitStreamPrefix } from './infinityLab';
 import { searchPiDigits } from './piSearch';
 import {
   buildCh6MultipleSearchCandidates,
+  buildNonNormalIrrationalDigits,
+  buildRepeatingDigitSequence,
+  CH5_KNOWLEDGE_STATEMENTS,
+  CH5_PI_SEARCH_PRESETS,
+  comparePatternInRandomAndPi,
+  computeDigitFrequencySummary,
   describePiSearchOutcome,
   generateSeededPiCandidate,
   getNextPiSearchScope,
@@ -241,3 +247,97 @@ test('describePiSearchOutcome always cites finite examined scope and avoids fals
   assert.equal(invalidCopy.tone, 'caution');
   assert.ok(invalidCopy.detail.includes('۰ تا ۹'));
 });
+
+test('CH5_PI_SEARCH_PRESETS verifies 12345 hit and genuine 100k non-matches for 777777 and post-decimal 314159', () => {
+  assert.deepEqual(
+    CH5_PI_SEARCH_PRESETS.map((p) => p.query),
+    ['12345', '777777', '314159']
+  );
+
+  const hit12345 = searchPiWithinScope(PI_DECIMAL_DIGITS, '12345', 100_000);
+  assert.equal(hit12345.found, true);
+  assert.equal(hit12345.firstPosition1Based, 49_702);
+  assert.equal(hit12345.totalOccurrences, 1);
+
+  const miss777777 = searchPiWithinScope(PI_DECIMAL_DIGITS, '777777', 100_000);
+  assert.equal(miss777777.found, false);
+
+  // Leading "3." is excluded from post-decimal digits "14159...", so 314159 does not appear in first 100k post-decimal digits
+  const miss314159 = searchPiWithinScope(PI_DECIMAL_DIGITS, '314159', 100_000);
+  assert.equal(miss314159.found, false);
+});
+
+test('comparePatternInRandomAndPi evaluates identical scope & candidate positions deterministically', () => {
+  const cmpA = comparePatternInRandomAndPi({
+    seed: 'PI2026',
+    piDigits: PI_DECIMAL_DIGITS,
+    rawQuery: '۱۲۳۴۵',
+    scope: 100_000,
+    runNumber: 1,
+  });
+  const cmpB = comparePatternInRandomAndPi({
+    seed: 'PI2026',
+    piDigits: PI_DECIMAL_DIGITS,
+    rawQuery: '12345',
+    scope: 100_000,
+    runNumber: 1,
+  });
+  assert.deepEqual(cmpA, cmpB);
+  assert.equal(cmpA.isValid, true);
+  assert.equal(cmpA.query, '12345');
+  assert.equal(cmpA.randomArm.examinedDigits, 100_000);
+  assert.equal(cmpA.piArm.examinedDigits, 100_000);
+  assert.equal(cmpA.randomArm.candidatePositions, 99_996);
+  assert.equal(cmpA.piArm.candidatePositions, 99_996);
+  assert.equal(cmpA.piArm.firstPosition1Based, 49_702);
+
+  // Changing random runNumber changes only the random arm, never Pi
+  const cmpRun2 = comparePatternInRandomAndPi({
+    seed: 'PI2026',
+    piDigits: PI_DECIMAL_DIGITS,
+    rawQuery: '12345',
+    scope: 100_000,
+    runNumber: 2,
+  });
+  assert.equal(cmpRun2.piArm.firstPosition1Based, cmpA.piArm.firstPosition1Based);
+  assert.notEqual(cmpRun2.randomArm.digits.slice(0, 40), cmpA.randomArm.digits.slice(0, 40));
+
+  const invalid = comparePatternInRandomAndPi({
+    seed: 'PI2026',
+    piDigits: PI_DECIMAL_DIGITS,
+    rawQuery: 'abc',
+    scope: 10_000,
+  });
+  assert.equal(invalid.isValid, false);
+});
+
+test('buildRepeatingDigitSequence, buildNonNormalIrrationalDigits, and computeDigitFrequencySummary enforce exact counts', () => {
+  const rep = buildRepeatingDigitSequence('142857', 60);
+  assert.equal(rep.length, 60);
+  const repFreq = computeDigitFrequencySummary(rep);
+  assert.equal(repFreq.totalDigits, 60);
+  // Digits 0, 3, 6, 9 never appear in repeating 142857
+  assert.equal(repFreq.buckets[0].count, 0);
+  assert.equal(repFreq.buckets[3].count, 0);
+  assert.equal(repFreq.buckets[6].count, 0);
+  assert.equal(repFreq.buckets[9].count, 0);
+  assert.equal(repFreq.buckets[1].count, 10);
+
+  const nonNormal = buildNonNormalIrrationalDigits(250);
+  assert.equal(nonNormal.length, 250);
+  assert.ok(nonNormal.startsWith('101001000100001'));
+  // Only 0 and 1 ever appear
+  assert.equal(/^[01]+$/.test(nonNormal), true);
+
+  const piFreq = computeDigitFrequencySummary(PI_DECIMAL_DIGITS);
+  assert.equal(piFreq.totalDigits, 100_000);
+  assert.deepEqual(
+    piFreq.buckets.map((b) => b.count),
+    [9999, 10137, 9908, 10025, 9971, 10026, 10029, 10025, 9978, 9902]
+  );
+  assert.ok(piFreq.maxDeviationFromTenPct < 0.25);
+
+  assert.equal(CH5_KNOWLEDGE_STATEMENTS.length, 5);
+  assert.equal(CH5_KNOWLEDGE_STATEMENTS.filter((s) => s.isTrue).length, 2);
+});
+

@@ -13,6 +13,11 @@
  *   naive probability multiplication or unjustified independence claims).
  */
 
+import {
+  formatStreamNameWithRun,
+  generateDeterministicDigitStreamPrefix,
+  inspectStreamForPattern,
+} from './infinityLab';
 import { createPrng } from './prng';
 import { formatFaNumber } from './persianFormat';
 import {
@@ -707,3 +712,273 @@ export function scanRecognizablePatterns(
     ordinaryWindowsEstimate,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Chapter 5 (Phase 4) — Pi vs. Random, Normality, and Empirical Frequencies  */
+/* -------------------------------------------------------------------------- */
+
+export const CH5_PI_SEARCH_PRESETS: readonly NamedPiPresetMeta[] = [
+  {
+    id: 'seq-12345',
+    query: '12345',
+    label: 'ترتیب پنج‌رقمی',
+    hint: 'در صدهزار رقم اول پیدا می‌شود',
+  },
+  {
+    id: 'sevens-6',
+    query: '777777',
+    label: 'شش هفتِ پیاپی',
+    hint: 'چالش شش‌رقمی',
+  },
+  {
+    id: 'pi-prefix-314159',
+    query: '314159',
+    label: 'ارقام آغازینِ پی',
+    hint: 'جستجو بعد از ممیز',
+  },
+];
+
+export interface SequenceSearchArm {
+  readonly examinedDigits: number;
+  readonly candidatePositions: number;
+  readonly found: boolean;
+  readonly firstIndex0Based: number | null;
+  readonly firstPosition1Based: number | null;
+  readonly totalOccurrences: number;
+  readonly digits: string;
+}
+
+export interface RandomVsPiComparisonResult {
+  readonly query: string;
+  readonly isValid: boolean;
+  readonly validationError?: string;
+  readonly scope: number;
+  readonly randomArm: SequenceSearchArm;
+  readonly piArm: SequenceSearchArm;
+}
+
+/**
+ * Compares an identical pattern search over equal-length prefixes of:
+ * 1) a deterministic uniform random 0-9 stream seeded by `seed` & `runNumber`
+ * 2) the real bundled decimal digits of Pi after "3."
+ * Zero fabricated offsets; candidatePositions = max(0, scope - query.length + 1).
+ */
+export function comparePatternInRandomAndPi(options: {
+  seed: string;
+  piDigits: string;
+  rawQuery: string;
+  scope: number;
+  runNumber?: number;
+  streamName?: string;
+}): RandomVsPiComparisonResult {
+  const {
+    seed,
+    piDigits,
+    rawQuery,
+    scope,
+    runNumber = 1,
+    streamName = 'ch5-pi-vs-random-v1',
+  } = options;
+
+  const safeScope = clampPiSearchScope(scope, piDigits.length);
+  const validation = validateDigitQuery(rawQuery, 24);
+  const randomDigits = generateDeterministicDigitStreamPrefix({
+    seed,
+    streamName: formatStreamNameWithRun(streamName, runNumber),
+    length: safeScope,
+  });
+  const piSlice = piDigits.slice(0, safeScope);
+
+  if (!validation.isValid) {
+    return {
+      query: validation.query,
+      isValid: false,
+      validationError: validation.error,
+      scope: safeScope,
+      randomArm: {
+        examinedDigits: safeScope,
+        candidatePositions: 0,
+        found: false,
+        firstIndex0Based: null,
+        firstPosition1Based: null,
+        totalOccurrences: 0,
+        digits: randomDigits,
+      },
+      piArm: {
+        examinedDigits: safeScope,
+        candidatePositions: 0,
+        found: false,
+        firstIndex0Based: null,
+        firstPosition1Based: null,
+        totalOccurrences: 0,
+        digits: piSlice,
+      },
+    };
+  }
+
+  const cleanQuery = validation.query;
+  const randomInspection = inspectStreamForPattern(randomDigits, cleanQuery);
+  const piMatches = findAllMatchIndices(piSlice, cleanQuery);
+  const candidatePositions = Math.max(0, safeScope - cleanQuery.length + 1);
+
+  return {
+    query: cleanQuery,
+    isValid: true,
+    scope: safeScope,
+    randomArm: {
+      examinedDigits: safeScope,
+      candidatePositions: randomInspection.candidatePositions,
+      found: randomInspection.totalMatches > 0,
+      firstIndex0Based:
+        randomInspection.firstMatchIndex >= 0 ? randomInspection.firstMatchIndex : null,
+      firstPosition1Based: randomInspection.firstPosition1Based,
+      totalOccurrences: randomInspection.totalMatches,
+      digits: randomDigits,
+    },
+    piArm: {
+      examinedDigits: safeScope,
+      candidatePositions,
+      found: piMatches.length > 0,
+      firstIndex0Based: piMatches.length > 0 ? piMatches[0] : null,
+      firstPosition1Based: piMatches.length > 0 ? piMatches[0] + 1 : null,
+      totalOccurrences: piMatches.length,
+      digits: piSlice,
+    },
+  };
+}
+
+/**
+ * Repeats `unit` deterministically to produce an exact prefix of `length` digits.
+ */
+export function buildRepeatingDigitSequence(unit: string, length: number): string {
+  const cleanUnit = unit.replace(/[^0-9]/g, '') || '142857';
+  const safeLen = Math.max(0, Math.floor(length));
+  if (safeLen === 0) return '';
+  const repeats = Math.ceil(safeLen / cleanUnit.length);
+  return cleanUnit.repeat(repeats).slice(0, safeLen);
+}
+
+/**
+ * Generates the classic non-repeating, non-terminating (irrational) decimal
+ * digits 101001000100001... (after "0."), proving that irrationality alone
+ * never forces a sequence to contain digits 2..9 or all finite patterns.
+ */
+export function buildNonNormalIrrationalDigits(length: number): string {
+  const safeLen = Math.max(0, Math.floor(length));
+  if (safeLen === 0) return '';
+  let out = '';
+  let zeros = 1;
+  while (out.length < safeLen) {
+    out += '1' + '0'.repeat(zeros);
+    zeros += 1;
+  }
+  return out.slice(0, safeLen);
+}
+
+export interface DigitFrequencyBucket {
+  readonly digit: string;
+  readonly count: number;
+  readonly percentage: number;
+}
+
+export interface DigitFrequencySummary {
+  readonly totalDigits: number;
+  readonly buckets: readonly DigitFrequencyBucket[];
+  readonly minCount: number;
+  readonly maxCount: number;
+  readonly maxDeviationFromTenPct: number;
+}
+
+/**
+ * Computes exact empirical counts and percentages for digits '0'..'9'.
+ */
+export function computeDigitFrequencySummary(digits: string): DigitFrequencySummary {
+  const counts = new Array<number>(10).fill(0);
+  let validTotal = 0;
+
+  for (let i = 0; i < digits.length; i++) {
+    const code = digits.charCodeAt(i) - 48;
+    if (code >= 0 && code <= 9) {
+      counts[code] += 1;
+      validTotal += 1;
+    }
+  }
+
+  let minCount = validTotal > 0 ? Infinity : 0;
+  let maxCount = 0;
+  let maxDeviationFromTenPct = 0;
+
+  const buckets: DigitFrequencyBucket[] = counts.map((count, digit) => {
+    const percentage = validTotal > 0 ? (count / validTotal) * 100 : 0;
+    if (validTotal > 0) {
+      minCount = Math.min(minCount, count);
+      maxCount = Math.max(maxCount, count);
+      maxDeviationFromTenPct = Math.max(maxDeviationFromTenPct, Math.abs(percentage - 10));
+    }
+    return {
+      digit: String(digit),
+      count,
+      percentage,
+    };
+  });
+
+  return {
+    totalDigits: validTotal,
+    buckets,
+    minCount: minCount === Infinity ? 0 : minCount,
+    maxCount,
+    maxDeviationFromTenPct,
+  };
+}
+
+export interface Ch5KnowledgeStatement {
+  readonly id: string;
+  readonly statement: string;
+  readonly isTrue: boolean;
+  readonly categoryLabel: string;
+  readonly explanation: string;
+}
+
+export const CH5_KNOWLEDGE_STATEMENTS: readonly Ch5KnowledgeStatement[] = [
+  {
+    id: 'irrational-proven',
+    statement: 'عدد π گنگ است؛ یعنی ارقام اعشار آن هرگز تمام نمی‌شوند و به‌صورت دوره‌ای تکرار نمی‌شوند.',
+    isTrue: true,
+    categoryLabel: 'اثبات‌شده',
+    explanation:
+      'درست است — گنگ بودن عدد π به‌طور قطعی در ریاضیات اثبات شده است.',
+  },
+  {
+    id: 'looks-uniform-observed',
+    statement: 'در ده‌ها هزار یا میلیاردها رقم بررسی‌شده، فراوانی ارقام π بسیار نزدیک به یک توزیع یکنواخت دیده شده است.',
+    isTrue: true,
+    categoryLabel: 'مشاهده‌شده',
+    explanation:
+      'درست است — در همهٔ محاسبه‌های انجام‌شده تا امروز، ارقام ۰ تا ۹ سهمی بسیار نزدیک به ۱۰٪ داشته‌اند.',
+  },
+  {
+    id: 'irrational-implies-all-patterns',
+    statement: 'چون ارقام π بی‌پایان و غیرتکراری‌اند، پس حتماً همهٔ الگوهای محدود در آن وجود دارند.',
+    isTrue: false,
+    categoryLabel: 'باور نادرست',
+    explanation:
+      'نادرست است — دنبالهٔ ۰٫۱۰۱۰۰۱۰۰۰۱… هم بی‌پایان و غیرتکراری (گنگ) است، ولی هیچ‌وقت رقم ۷ یا ۲ ندارد.',
+  },
+  {
+    id: 'normality-proven',
+    statement: 'نرمال‌بودنِ عدد π در مبنای ۱۰ (وجود همه‌چیز با سهم برابر) به‌طور ریاضی اثبات شده است.',
+    isTrue: false,
+    categoryLabel: 'اثبات‌نشده',
+    explanation:
+      'نادرست است — شواهد آماری قوی وجود دارد، اما هنوز هیچ‌کس نتوانسته نرمال بودن π را اثبات کند.',
+  },
+  {
+    id: 'finite-miss-means-absent',
+    statement: 'اگر الگویی مثل 777777 در ۱۰۰٬۰۰۰ رقم اول π پیدا نشود، یعنی اصلاً در π وجود ندارد.',
+    isTrue: false,
+    categoryLabel: 'مرز جستجوی محدود',
+    explanation:
+      'نادرست است — بررسی ۱۰۰٬۰۰۰ رقم فقط دربارهٔ همان پیشوند متناهی خبر می‌دهد و دربارهٔ بی‌نهایت رقمِ بعدی حکمی نمی‌دهد.',
+  },
+];
+

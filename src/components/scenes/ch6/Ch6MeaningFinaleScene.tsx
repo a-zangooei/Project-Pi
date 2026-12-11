@@ -86,7 +86,7 @@ const JOURNEY_RECAP_LINKS: readonly {
   { stepFa: '۳', label: 'چه چیزی الگو می‌سازد؟', sceneId: 'ch2-dice-rolls' },
   { stepFa: '۴', label: 'چقدر باید صبر کنیم؟', sceneId: 'ch3-wait-single-digit' },
   { stepFa: '۵', label: 'در دنباله تصادفی چیست؟', sceneId: 'ch4-hidden-message' },
-  { stepFa: '۶', label: 'بررسی عدد π', sceneId: 'ch5-pi-choose' },
+  { stepFa: '۶', label: 'بررسی عدد π', sceneId: 'ch5-pi-revisit' },
   { stepFa: '۷', label: 'الگو و معنا', sceneId: 'ch6-meaning-familiar' },
 ];
 
@@ -197,7 +197,7 @@ const Ch6MeaningFinaleScene: React.FC<SceneComponentProps<Ch6FinaleState>> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => goToScene('ch5-pi-choose')}
+              onClick={() => goToScene('ch5-pi-all-numbers')}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
