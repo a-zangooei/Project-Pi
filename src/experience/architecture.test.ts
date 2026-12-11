@@ -118,8 +118,8 @@ function createMultiSceneFixtureRegistry() {
 }
 
 test('Scene registration, lookup, and validation errors', () => {
-  assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 32);
+  assert.equal(defaultSceneRegistry.chapters.length, 8);
+  assert.equal(defaultSceneRegistry.scenes.length, 36);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
@@ -173,7 +173,14 @@ test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-revisit'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-unknown-wrap'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch6-hidden-number'), true);
+  assert.equal(
+    defaultSceneRegistry.getScenesForChapter('ch7-final-lab').map((s) => s.id).join(','),
+    'lab-hub,lab-compare,lab-challenge,lab-conclusion'
+  );
+  assert.equal(defaultSceneRegistry.getFirstSceneOfStep(8)?.id, 'lab-hub');
   assert.equal(defaultSceneRegistry.isValidSceneId('ch6-hidden-wrap'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('lab-hub'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('lab-conclusion'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('does-not-exist'), false);
 
   assert.throws(() =>
@@ -626,9 +633,19 @@ test('Chapters 5 and 6: full 6+8 scene progression, backward traversal, completi
     assert.equal(state.navigation.currentSceneId, id);
   }
 
-  // Clamped safely at the final scene
-  const pastEnd = transitionToNextScene(state, defaultSceneRegistry);
-  assert.equal(pastEnd.navigation.currentSceneId, 'ch6-hidden-wrap');
+  // Advances cleanly from Chapter 6 wrap into Phase 6 Final Lab chapter
+  const enterLab = transitionToNextScene(state, defaultSceneRegistry);
+  assert.equal(enterLab.navigation.currentSceneId, 'lab-hub');
+
+  // Traverse all 4 Final Lab scenes and clamp safely at lab-conclusion
+  const labPath = ['lab-compare', 'lab-challenge', 'lab-conclusion'];
+  let labState = enterLab;
+  for (const id of labPath) {
+    labState = transitionToNextScene(labState, defaultSceneRegistry);
+    assert.equal(labState.navigation.currentSceneId, id);
+  }
+  const pastEnd = transitionToNextScene(labState, defaultSceneRegistry);
+  assert.equal(pastEnd.navigation.currentSceneId, 'lab-conclusion');
 
   // Backward traversal back across Ch6 -> Ch5 -> Ch4 boundary
   for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch4-hidden-prob-one']) {

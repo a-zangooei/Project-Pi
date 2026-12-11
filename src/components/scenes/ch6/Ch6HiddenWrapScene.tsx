@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Check, Home, RotateCcw, Search } from 'lucide-react';
+import { AlertCircle, Check, FlaskConical, Home, RotateCcw, Search } from 'lucide-react';
 import { useExperience } from '../../../experience/ExperienceContext';
 import type { SceneComponentProps, SceneId } from '../../../experience/types';
 import { CH6_FINAL_STATEMENTS } from '../../../lib/investigationLab';
@@ -265,19 +265,28 @@ const Ch6HiddenWrapScene: React.FC<SceneComponentProps<Ch6WrapState>> = ({
         </nav>
 
         <div className="space-y-4 border-t border-slate-800/70 pt-5">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3">
+            <button
+              type="button"
+              data-testid="ch6-enter-final-lab"
+              onClick={() => goToScene('lab-hub')}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            >
+              <FlaskConical className="h-4 w-4" aria-hidden="true" />
+              <span>ورود به آزمایشگاه و چالش نهایی</span>
+            </button>
             <button
               type="button"
               onClick={() => goToScene('ch6-hidden-number')}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-5 py-3 text-sm font-medium text-[#F4F1EA] hover:border-slate-500 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <Search className="h-4 w-4" aria-hidden="true" />
+              <Search className="h-4 w-4 text-sky-400" aria-hidden="true" />
               <span>جستجوی یک عدد یا کلمهٔ تازه در π</span>
             </button>
             <button
               type="button"
               onClick={() => goToScene('ch0-opening-main')}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-5 py-3 text-sm font-medium text-[#F4F1EA] hover:border-slate-500 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-[#0A0E17] px-5 py-3 text-sm font-medium text-[#C7CDD8] hover:border-slate-600 hover:text-[#F4F1EA] transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <Home className="h-4 w-4 text-sky-400" aria-hidden="true" />
               <span>بازگشت به آغازِ سفر</span>
@@ -329,8 +338,8 @@ const Ch6HiddenWrapScene: React.FC<SceneComponentProps<Ch6WrapState>> = ({
         </div>
       </ProgressiveReveal>
 
-      {goPrev && (
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {goPrev ? (
           <button
             type="button"
             onClick={goPrev}
@@ -338,8 +347,18 @@ const Ch6HiddenWrapScene: React.FC<SceneComponentProps<Ch6WrapState>> = ({
           >
             ← قبلی: آیا این یعنی پیام است؟
           </button>
-        </div>
-      )}
+        ) : (
+          <div />
+        )}
+        <button
+          type="button"
+          onClick={() => goToScene('lab-hub')}
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-sky-300 hover:text-sky-200 min-h-[40px]"
+        >
+          <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>ادامه: آزمایشگاه و چالش نهایی</span>
+        </button>
+      </div>
     </div>
   );
 };

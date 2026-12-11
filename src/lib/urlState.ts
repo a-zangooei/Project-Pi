@@ -7,7 +7,7 @@
 
 import { DEFAULT_SEED, normalizeSeed } from './prng';
 
-export const TOTAL_STEPS = 7;
+export const TOTAL_STEPS = 8;
 export const MIN_PATTERN_LENGTH = 1;
 export const MAX_PATTERN_LENGTH = 6;
 export const MIN_SEQUENCE_LENGTH = 10;

@@ -43,6 +43,10 @@ const loaders: Record<SceneId, () => Promise<{ default: React.ComponentType<Scen
   'ch6-hidden-book': () => import('../components/scenes/ch6/Ch6HiddenBookScene'),
   'ch6-hidden-meaning': () => import('../components/scenes/ch6/Ch6HiddenMeaningScene'),
   'ch6-hidden-wrap': () => import('../components/scenes/ch6/Ch6HiddenWrapScene'),
+  'lab-hub': () => import('../components/scenes/lab/LabHubScene'),
+  'lab-compare': () => import('../components/scenes/lab/LabCompareScene'),
+  'lab-challenge': () => import('../components/scenes/lab/LabChallengeScene'),
+  'lab-conclusion': () => import('../components/scenes/lab/LabConclusionScene'),
 };
 
 const lazyCache = new Map<SceneId, SceneComponentRegistration>();

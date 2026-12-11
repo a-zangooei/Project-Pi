@@ -15,7 +15,8 @@ export type ChapterId =
   | 'ch3-infinity'
   | 'ch4-infinite-random'
   | 'ch5-pi'
-  | 'ch6-meaning';
+  | 'ch6-meaning'
+  | 'ch7-final-lab';
 
 export type SceneId = string;
 

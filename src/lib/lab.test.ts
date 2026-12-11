@@ -174,7 +174,7 @@ test('Seed URL parsing, clamping (k max 6, run), and GitHub Pages subpath serial
 
   const clamped = parseLabUrlParams('?seed=%20TEST%20&step=99&k=8&run=0');
   assert.equal(clamped.seed, 'TEST');
-  assert.equal(clamped.step, 7);
+  assert.equal(clamped.step, 8);
   assert.equal(clamped.patternLength, 6);
   assert.equal(clamped.runNumber, 1);
 

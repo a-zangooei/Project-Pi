@@ -9,10 +9,16 @@ import {
 } from './components/ExperienceNavigation';
 import { SceneRenderer } from './components/scenes/SceneRenderer';
 
+import { FINAL_LAB_HUB_SCENE_ID } from './lib/finalLab';
+import type { LabHubSceneState } from './components/scenes/lab/LabHubScene';
+
 function ExperienceShell() {
   const {
     state,
+    currentChapter,
     goToStep,
+    goToScene,
+    setSceneStateForId,
     shareCurrentState,
     shareStatus,
     lastShareUrl,
@@ -22,6 +28,15 @@ function ExperienceShell() {
   } = useExperience();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const handleOpenLab = () => {
+    setSceneStateForId<LabHubSceneState>(FINAL_LAB_HUB_SCENE_ID, (prev) => ({
+      activeExperiment: null,
+      visitedExperiments: prev?.visitedExperiments ?? [],
+      snapshots: prev?.snapshots ?? {},
+    }));
+    goToScene(FINAL_LAB_HUB_SCENE_ID);
+  };
 
   return (
     <div id="lab-top" className="min-h-screen flex flex-col bg-[#0A0E17] text-[#F4F1EA]">
@@ -34,7 +49,9 @@ function ExperienceShell() {
 
       <Header
         seed={state.experiment.seed}
+        isLabActive={currentChapter.id === 'ch7-final-lab'}
         onSelectStep={goToStep}
+        onOpenLab={handleOpenLab}
         onOpenSeedDrawer={() => setDrawerOpen(true)}
         onShareUrl={shareCurrentState}
         shareStatus={shareStatus}
