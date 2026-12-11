@@ -119,7 +119,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
             <button
               type="button"
               onClick={() => experimentActions.setPiSearchScope(PI_DIGITS_COUNT)}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-300 min-h-[46px]"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-300 min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               <Expand className="h-4 w-4" aria-hidden="true" />
               <span>گسترش به {formatFaNumber(PI_DIGITS_COUNT)} رقم</span>
@@ -128,7 +128,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
           <button
             type="button"
             onClick={() => goToScene('ch5-pi-missing')}
-            className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 min-h-[46px]"
+            className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <span>بررسی معنای پیدا نشدن</span>
           </button>
@@ -138,9 +138,11 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
               experimentActions.setPiSearchQuery('800102');
               experimentActions.setPiSearchScope(PI_DIGITS_COUNT);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-4 py-3 text-sm text-[#F4F1EA] hover:border-slate-500 min-h-[46px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-4 py-3 text-sm text-[#F4F1EA] hover:border-slate-500 min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
-            <span>دیدن نمونه واقعی 800102</span>
+            <span>
+              دیدن نمونه واقعی <span className="type-mono-num">800102</span>
+            </span>
           </button>
         </div>
       </div>
@@ -269,7 +271,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
                 aria-label="تطابق قبلی"
                 disabled={safeCursor <= 0}
                 onClick={() => patchState({ matchCursor: Math.max(0, safeCursor - 1) })}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#111726] text-[#F4F1EA] hover:border-slate-500 disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#111726] text-[#F4F1EA] hover:border-slate-500 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -282,7 +284,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
                     matchCursor: Math.min(result.allMatchIndices.length - 1, safeCursor + 1),
                   })
                 }
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#111726] text-[#F4F1EA] hover:border-slate-500 disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#111726] text-[#F4F1EA] hover:border-slate-500 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -354,7 +356,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
           <button
             type="button"
             onClick={() => goToScene('ch5-pi-choose')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#111726] px-4 py-2.5 text-xs sm:text-sm font-medium text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#111726] px-4 py-2.5 text-xs sm:text-sm font-medium text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <Search className="h-4 w-4 text-sky-400" aria-hidden="true" />
             <span>جستجوی الگوی دیگر</span>
@@ -363,7 +365,7 @@ const Ch5PiFoundScene: React.FC<SceneComponentProps<Ch5FoundState>> = ({
 
         <SceneContinue
           label="اما اگر الگویی پیدا نشود چه؟"
-          promptText="مثلاً سراغ شش هفتِ پیاپی (777777) برویم…"
+          promptText="مثلاً سراغ شش هفتِ پیاپی (⁦777777⁩) برویم…"
           onContinue={() => goToScene('ch5-pi-missing')}
         />
       </ProgressiveReveal>

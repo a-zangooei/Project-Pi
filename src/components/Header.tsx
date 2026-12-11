@@ -1,12 +1,13 @@
 import React from 'react';
-import { Share2, Check, SlidersHorizontal } from 'lucide-react';
+import { Share2, Check, SlidersHorizontal, AlertCircle } from 'lucide-react';
+import type { ShareStatus } from '../experience/ExperienceContext';
 
 interface HeaderProps {
   seed: string;
   onSelectStep: (step: number) => void;
   onOpenSeedDrawer: () => void;
   onShareUrl: () => void;
-  copiedShare: boolean;
+  shareStatus: ShareStatus;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -14,8 +15,15 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectStep,
   onOpenSeedDrawer,
   onShareUrl,
-  copiedShare,
+  shareStatus,
 }) => {
+  const shareAriaLabel =
+    shareStatus === 'copied'
+      ? 'پیوند تنظیمات کپی شد'
+      : shareStatus === 'failed'
+      ? 'کپی خودکار انجام نشد؛ پیوند برای کپی دستی نمایش داده شده است'
+      : 'اشتراک‌گذاری تنظیمات فعلی';
+
   return (
     <header className="border-b border-slate-800/60 bg-[#0A0E17]">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
@@ -40,21 +48,33 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
             <span>تنظیمات</span>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-600">
+              ·
+            </span>
             <span dir="ltr" className="hidden sm:inline type-mono-num text-[#939CAD] text-xs">
-              · {seed}
+              {seed}
             </span>
           </button>
 
           <button
             type="button"
             onClick={onShareUrl}
-            aria-label={copiedShare ? 'پیوند کپی شد' : 'اشتراک‌گذاری وضعیت فعلی'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#111726] px-3 py-2 text-xs font-medium text-[#F4F1EA] hover:border-slate-600 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 min-h-[44px]"
+            aria-label={shareAriaLabel}
+            className={`inline-flex items-center gap-1.5 rounded-lg border bg-[#111726] px-3 py-2 text-xs font-medium text-[#F4F1EA] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 min-h-[44px] ${
+              shareStatus === 'failed'
+                ? 'border-amber-400/50 hover:border-amber-400'
+                : 'border-slate-800 hover:border-slate-600'
+            }`}
           >
-            {copiedShare ? (
+            {shareStatus === 'copied' ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                 <span className="hidden sm:inline text-emerald-300">کپی شد</span>
+              </>
+            ) : shareStatus === 'failed' ? (
+              <>
+                <AlertCircle className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span className="hidden sm:inline text-amber-200">کپی دستی</span>
               </>
             ) : (
               <>

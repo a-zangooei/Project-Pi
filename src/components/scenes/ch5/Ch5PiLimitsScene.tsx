@@ -28,7 +28,7 @@ const SCALE_STEPS: readonly {
     id: '1k',
     label: '۱٬۰۰۰ رقم',
     barWidthPct: 44,
-    caption: 'الگوی 999999 دقیقاً در رقم ۷۶۲ همین بازهٔ کوتاه دیده می‌شود.',
+    caption: 'الگوی \u2066999999\u2069 دقیقاً در رقم ۷۶۲ همین بازهٔ کوتاه دیده می‌شود.',
   },
   {
     id: '10k',
@@ -40,7 +40,7 @@ const SCALE_STEPS: readonly {
     id: '100k',
     label: '۱۰۰٬۰۰۰ رقم (محلی)',
     barWidthPct: 11,
-    caption: 'تمام داده‌ای که در این آزمایش بررسی کردیم — 800102 اینجاست، 777777 نه.',
+    caption: 'تمام داده‌ای که در این آزمایش بررسی کردیم — \u2066800102\u2069 اینجاست، \u2066777777\u2069 نه.',
   },
   {
     id: 'trillions',
@@ -256,9 +256,11 @@ const Ch5PiLimitsScene: React.FC<SceneComponentProps<Ch5LimitsState>> = ({
             return (
               <button
                 key={tab.id}
+                id={`ch5-limits-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                aria-controls={`ch5-limits-panel-${tab.id}`}
                 data-testid={`ch5-limits-tab-${tab.id}`}
                 onClick={() => handleSelectTab(tab.id)}
                 className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-xs sm:text-sm font-semibold transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
@@ -279,6 +281,8 @@ const Ch5PiLimitsScene: React.FC<SceneComponentProps<Ch5LimitsState>> = ({
 
         <div
           role="tabpanel"
+          id={`ch5-limits-panel-${tabInfo.id}`}
+          aria-labelledby={`ch5-limits-tab-${tabInfo.id}`}
           className="rounded-2xl stage-surface p-4 sm:p-5 space-y-2.5 animate-soft-reveal"
           key={tabInfo.id}
         >

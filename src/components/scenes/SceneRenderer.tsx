@@ -4,6 +4,7 @@ import { useExperience } from '../../experience/ExperienceContext';
 import {
   getSceneComponentRegistration,
   preloadSceneComponent,
+  resetSceneComponentRegistration,
 } from '../../experience/sceneComponents';
 import type { SceneComponentProps, SceneId } from '../../experience/types';
 import { SceneStage } from '../stage/SceneStage';
@@ -44,7 +45,7 @@ class SceneErrorBoundary extends Component<
               this.setState({ hasError: false });
               this.props.onRetry();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>تلاش دوباره</span>
@@ -144,7 +145,10 @@ export const SceneRenderer: React.FC = () => {
     >
       <SceneErrorBoundary
         sceneId={currentScene.id}
-        onRetry={() => setRetryTick((t) => t + 1)}
+        onRetry={() => {
+          resetSceneComponentRegistration(currentScene.id);
+          setRetryTick((t) => t + 1);
+        }}
       >
         <Suspense fallback={<SceneLoadingFallback />}>
           <ActiveSceneComponent {...sceneProps} />

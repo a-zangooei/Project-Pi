@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pause, Play, Sparkles } from 'lucide-react';
 import { PI_TEASER_SLICE_28158 } from '../../data/piTeaser';
 import type { SceneComponentProps } from '../../experience/types';
@@ -23,7 +23,7 @@ type IntuitionChoice = 'impossible' | 'maybe-long' | 'inevitable';
 
 interface Ch0SceneState {
   intuition: IntuitionChoice | null;
-  offset: number;
+  offset?: number;
   paused: boolean;
 }
 
@@ -83,20 +83,27 @@ const Ch0OpeningScene: React.FC<SceneComponentProps<Ch0SceneState>> = ({
 }) => {
   const intuition = sceneState?.intuition ?? null;
   const paused = sceneState?.paused ?? reducedMotion;
-  const offset = sceneState?.offset ?? (reducedMotion ? SPOTLIGHT_OFFSET : 0);
+  const [offset, setOffset] = useState<number>(
+    () => sceneState?.offset ?? (reducedMotion ? SPOTLIGHT_OFFSET : 0)
+  );
+
+  // Sync only when scene state provides an explicit saved offset or resets while paused for reduced motion
+  useEffect(() => {
+    if (sceneState?.offset !== undefined) {
+      setOffset(sceneState.offset);
+    } else if (sceneState === undefined && reducedMotion) {
+      setOffset(SPOTLIGHT_OFFSET);
+    }
+  }, [sceneState, reducedMotion]);
 
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      setSceneState((prev) => ({
-        intuition: prev?.intuition ?? null,
-        paused: prev?.paused ?? false,
-        offset: ((prev?.offset ?? 0) + 1) % MAX_OFFSET,
-      }));
+      setOffset((prev) => (prev + 1) % MAX_OFFSET);
     }, 300);
 
     return () => window.clearInterval(timer);
-  }, [paused, setSceneState]);
+  }, [paused]);
 
   const visibleSlice = TEASER_STREAM.slice(offset, offset + STREAM_WINDOW_WIDTH);
   const matchFound = visibleSlice.includes(HIGHLIGHT_PATTERN);
@@ -105,7 +112,7 @@ const Ch0OpeningScene: React.FC<SceneComponentProps<Ch0SceneState>> = ({
     setSceneState((prev) => ({
       intuition: choice,
       paused: prev?.paused ?? reducedMotion,
-      offset: prev?.offset ?? (reducedMotion ? SPOTLIGHT_OFFSET : 0),
+      offset,
     }));
     markCompleted();
   };
@@ -114,11 +121,12 @@ const Ch0OpeningScene: React.FC<SceneComponentProps<Ch0SceneState>> = ({
     setSceneState((prev) => ({
       intuition: prev?.intuition ?? null,
       paused: !(prev?.paused ?? reducedMotion),
-      offset: prev?.offset ?? (reducedMotion ? SPOTLIGHT_OFFSET : 0),
+      offset,
     }));
   };
 
   const jumpToSpotlight = () => {
+    setOffset(SPOTLIGHT_OFFSET);
     setSceneState((prev) => ({
       intuition: prev?.intuition ?? null,
       paused: true,
@@ -159,11 +167,15 @@ const Ch0OpeningScene: React.FC<SceneComponentProps<Ch0SceneState>> = ({
           >
             {matchFound && <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>
-              {matchFound
-                ? 'الگوی 800102 همین الان در قاب دیده شد'
-                : paused
-                ? 'جریان متوقف است'
-                : 'در حال عبور...'}
+              {matchFound ? (
+                <>
+                  الگوی <span className="type-mono-num">800102</span> همین الان در قاب دیده شد
+                </>
+              ) : paused ? (
+                'جریان متوقف است'
+              ) : (
+                'در حال عبور...'
+              )}
             </span>
           </span>
         </div>

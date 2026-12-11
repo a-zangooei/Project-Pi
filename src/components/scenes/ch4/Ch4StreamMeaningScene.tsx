@@ -97,9 +97,11 @@ const Ch4StreamMeaningScene: React.FC<SceneComponentProps<Ch4MeaningState>> = ({
             return (
               <button
                 key={item.id}
+                id={`ch4-mode-tab-${item.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={`ch4-mode-panel-${item.id}`}
                 onClick={() => selectMode(item.id)}
                 className={`rounded-xl border px-3.5 py-3 text-right transition-colors min-h-[56px] flex items-start justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   active
@@ -128,7 +130,13 @@ const Ch4StreamMeaningScene: React.FC<SceneComponentProps<Ch4MeaningState>> = ({
 
         {/* Mode 1: Very long finite */}
         {mode === 'finite-long' && (
-          <div data-testid="ch4-mode-finite-long" className="space-y-4 animate-soft-reveal">
+          <div
+            role="tabpanel"
+            id="ch4-mode-panel-finite-long"
+            aria-labelledby="ch4-mode-tab-finite-long"
+            data-testid="ch4-mode-finite-long"
+            className="space-y-4 animate-soft-reveal"
+          >
             <div
               dir="ltr"
               className="rounded-xl border border-slate-800 bg-[#0A0E17] px-3 py-5 flex items-center gap-2 overflow-hidden"
@@ -168,7 +176,13 @@ const Ch4StreamMeaningScene: React.FC<SceneComponentProps<Ch4MeaningState>> = ({
 
         {/* Mode 2: Currently growing (still finite!) */}
         {mode === 'growing' && (
-          <div data-testid="ch4-mode-growing" className="space-y-4 animate-soft-reveal">
+          <div
+            role="tabpanel"
+            id="ch4-mode-panel-growing"
+            aria-labelledby="ch4-mode-tab-growing"
+            data-testid="ch4-mode-growing"
+            className="space-y-4 animate-soft-reveal"
+          >
             <div
               dir="ltr"
               className="rounded-xl border border-slate-800 bg-[#0A0E17] px-3 py-5 flex items-center gap-2 overflow-hidden"
@@ -212,7 +226,13 @@ const Ch4StreamMeaningScene: React.FC<SceneComponentProps<Ch4MeaningState>> = ({
 
         {/* Mode 3: Mathematically infinite (no end wall at all) */}
         {mode === 'infinite' && (
-          <div data-testid="ch4-mode-infinite" className="space-y-4 animate-soft-reveal">
+          <div
+            role="tabpanel"
+            id="ch4-mode-panel-infinite"
+            aria-labelledby="ch4-mode-tab-infinite"
+            data-testid="ch4-mode-infinite"
+            className="space-y-4 animate-soft-reveal"
+          >
             <div
               dir="ltr"
               className="relative rounded-xl border border-amber-400/35 bg-[#0A0E17] py-5 pl-3 pr-10 overflow-hidden flex items-center"

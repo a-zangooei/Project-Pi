@@ -7,10 +7,20 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { sanitizeStreamPattern } from '../lib/infinityLab';
 import { createRandomSeedCode, normalizeSeed } from '../lib/prng';
-import { buildShareableUrl, parseLabUrlParams } from '../lib/urlState';
+import {
+  buildShareableUrl,
+  parseLabUrlParams,
+  sanitizeDigitPresetParam,
+  sanitizeInfinityEventParam,
+  sanitizePiScopeParam,
+  sanitizeStreamPresetParam,
+  type LabUrlState,
+} from '../lib/urlState';
 import { defaultSceneRegistry, type SceneRegistry } from './registry';
 import {
+  DEFAULT_PI_SEARCH_SCOPE,
   markSceneCompleted,
   resetEntireExperience,
   restartChapter,
@@ -25,6 +35,7 @@ import {
 import {
   getBrowserStorage,
   hydrateInitialExperienceState,
+  resolveSceneId,
   savePersistedProgress,
   savePersistedSeed,
 } from './persistence';
@@ -41,6 +52,8 @@ import type {
 
 export const LOCAL_OPT_IN_KEY = 'pi_lab_optin_pattern';
 
+export type ShareStatus = 'idle' | 'copied' | 'failed';
+
 interface ExperienceContextValue {
   registry: SceneRegistry;
   state: ExperienceEngineState;
@@ -52,6 +65,9 @@ interface ExperienceContextValue {
   resumedSessionBanner: boolean;
   dismissResumeBanner: () => void;
   copiedShare: boolean;
+  shareStatus: ShareStatus;
+  lastShareUrl: string | null;
+  clearShareFeedback: () => void;
   shareCurrentState: () => Promise<void>;
   goToScene: (sceneId: SceneId) => void;
   goToChapter: (chapterId: ChapterId) => void;
@@ -88,6 +104,49 @@ function resolveUrlSceneParam(
   };
 }
 
+function buildPrivacySafeUrlPayload(
+  engineState: ExperienceEngineState,
+  registry: SceneRegistry
+): LabUrlState {
+  const { step, scene } = resolveUrlSceneParam(
+    engineState.navigation.currentSceneId,
+    registry
+  );
+  const chapterId = engineState.navigation.currentChapterId;
+  const eventPreset = sanitizeInfinityEventParam(engineState.experiment.infinityEventId);
+  const scopePreset = sanitizePiScopeParam(engineState.experiment.piSearchScope);
+  const digitPreset = sanitizeDigitPresetParam(engineState.experiment.activeDigitPattern);
+  const streamPreset = sanitizeStreamPresetParam(engineState.experiment.streamTargetPattern);
+
+  // Never serialize piSearchQuery or any free-typed custom pattern into URLs.
+  return {
+    seed: engineState.experiment.seed,
+    step,
+    scene,
+    patternLength: engineState.experiment.probConfig.patternLength,
+    sequenceLength: engineState.experiment.probConfig.sequenceLength,
+    simulations: engineState.experiment.probConfig.simulations,
+    runNumber: engineState.experiment.probConfig.runNumber,
+    infinityEventId:
+      eventPreset && (chapterId === 'ch3-infinity' || eventPreset !== 'one-in-32')
+        ? eventPreset
+        : undefined,
+    piSearchScope:
+      scopePreset !== undefined &&
+      (chapterId === 'ch5-pi' || scopePreset !== DEFAULT_PI_SEARCH_SCOPE)
+        ? scopePreset
+        : undefined,
+    digitPatternPreset:
+      digitPreset && (chapterId === 'ch2-digits' || digitPreset !== '123')
+        ? digitPreset
+        : undefined,
+    streamPatternPreset:
+      streamPreset && (chapterId === 'ch4-infinite-random' || streamPreset !== '777')
+        ? streamPreset
+        : undefined,
+  };
+}
+
 export const ExperienceProvider: React.FC<{
   children: React.ReactNode;
   registry?: SceneRegistry;
@@ -102,11 +161,30 @@ export const ExperienceProvider: React.FC<{
   const [resumedSessionBanner, setResumedSessionBanner] = useState<boolean>(
     initialHydrated.resumedFromSavedProgress
   );
-  const [copiedShare, setCopiedShare] = useState<boolean>(false);
+  const [shareStatus, setShareStatus] = useState<ShareStatus>('idle');
+  const [lastShareUrl, setLastShareUrl] = useState<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
   const skipNextReplaceRef = useRef(false);
   const prevSceneIdRef = useRef<SceneId>(initialHydrated.state.navigation.currentSceneId);
+  const shareTimerRef = useRef<number | null>(null);
+
+  const clearShareFeedback = useCallback(() => {
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+    setShareStatus('idle');
+    setLastShareUrl(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
 
   // Persist ONLY durable user progress and seed (never temporary scene/animation state)
   useEffect(() => {
@@ -114,31 +192,20 @@ export const ExperienceProvider: React.FC<{
     savePersistedProgress(state.progress, storage, registry);
   }, [state.experiment.seed, state.progress, storage, registry]);
 
-  // Initialize URL on mount
+  // Initialize URL on mount (subpath-safe relative query string)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const { step, scene } = resolveUrlSceneParam(
-      initialHydrated.state.navigation.currentSceneId,
-      registry
-    );
-    const initialUrl = buildShareableUrl({
-      seed: initialHydrated.state.experiment.seed,
-      step,
-      scene,
-      patternLength: initialHydrated.state.experiment.probConfig.patternLength,
-      sequenceLength: initialHydrated.state.experiment.probConfig.sequenceLength,
-      simulations: initialHydrated.state.experiment.probConfig.simulations,
-      runNumber: initialHydrated.state.experiment.probConfig.runNumber,
-    });
+    const payload = buildPrivacySafeUrlPayload(initialHydrated.state, registry);
+    const initialUrl = buildShareableUrl(payload);
     window.history.replaceState(
-      { step, sceneId: initialHydrated.state.navigation.currentSceneId },
+      { step: payload.step, sceneId: initialHydrated.state.navigation.currentSceneId },
       '',
       initialUrl
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Synchronize URL on navigation or experiment config changes
+  // Synchronize URL on navigation or non-personal simulation setting changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (skipNextReplaceRef.current) {
@@ -147,49 +214,45 @@ export const ExperienceProvider: React.FC<{
       return;
     }
 
-    const { step, scene } = resolveUrlSceneParam(
-      state.navigation.currentSceneId,
-      registry
-    );
-    const nextUrl = buildShareableUrl({
-      seed: state.experiment.seed,
-      step,
-      scene,
-      patternLength: state.experiment.probConfig.patternLength,
-      sequenceLength: state.experiment.probConfig.sequenceLength,
-      simulations: state.experiment.probConfig.simulations,
-      runNumber: state.experiment.probConfig.runNumber,
-    });
+    const payload = buildPrivacySafeUrlPayload(state, registry);
+    const nextUrl = buildShareableUrl(payload);
 
     const sceneChanged = prevSceneIdRef.current !== state.navigation.currentSceneId;
     prevSceneIdRef.current = state.navigation.currentSceneId;
 
     if (sceneChanged) {
       window.history.pushState(
-        { step, sceneId: state.navigation.currentSceneId },
+        { step: payload.step, sceneId: state.navigation.currentSceneId },
         '',
         nextUrl
       );
+      clearShareFeedback();
       window.scrollTo({
         top: 0,
         behavior: reducedMotion ? 'auto' : 'smooth',
       });
     } else {
       window.history.replaceState(
-        { step, sceneId: state.navigation.currentSceneId },
+        { step: payload.step, sceneId: state.navigation.currentSceneId },
         '',
         nextUrl
       );
     }
   }, [
     state.navigation.currentSceneId,
+    state.navigation.currentChapterId,
     state.experiment.seed,
     state.experiment.probConfig,
+    state.experiment.infinityEventId,
+    state.experiment.piSearchScope,
+    state.experiment.activeDigitPattern,
+    state.experiment.streamTargetPattern,
     registry,
     reducedMotion,
+    clearShareFeedback,
   ]);
 
-  // Handle browser Back / Forward buttons
+  // Handle browser Back / Forward buttons (including legacy bookmarked scene IDs)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -197,8 +260,9 @@ export const ExperienceProvider: React.FC<{
       skipNextReplaceRef.current = true;
       setState((prev) => {
         let next = prev;
-        if (parsed.scene && registry.isValidSceneId(parsed.scene)) {
-          next = transitionToScene(next, parsed.scene, registry);
+        const resolvedScene = resolveSceneId(parsed.scene, registry);
+        if (resolvedScene) {
+          next = transitionToScene(next, resolvedScene, registry);
         } else {
           next = transitionToStep(next, parsed.step, registry);
         }
@@ -208,14 +272,22 @@ export const ExperienceProvider: React.FC<{
             ...next.experiment,
             seed: parsed.seed,
             probConfig: {
-              patternLength: parsed.patternLength ?? next.experiment.probConfig.patternLength,
+              patternLength:
+                parsed.digitPatternPreset?.length ??
+                parsed.patternLength ??
+                next.experiment.probConfig.patternLength,
               sequenceLength: parsed.sequenceLength ?? next.experiment.probConfig.sequenceLength,
               simulations: parsed.simulations ?? next.experiment.probConfig.simulations,
               runNumber: parsed.runNumber ?? next.experiment.probConfig.runNumber,
             },
+            infinityEventId: parsed.infinityEventId ?? next.experiment.infinityEventId,
+            piSearchScope: parsed.piSearchScope ?? next.experiment.piSearchScope,
+            activeDigitPattern: parsed.digitPatternPreset ?? next.experiment.activeDigitPattern,
+            streamTargetPattern: parsed.streamPatternPreset ?? next.experiment.streamTargetPattern,
           },
         };
       });
+      clearShareFeedback();
       window.scrollTo({
         top: 0,
         behavior: reducedMotion ? 'auto' : 'smooth',
@@ -224,7 +296,7 @@ export const ExperienceProvider: React.FC<{
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [registry, reducedMotion]);
+  }, [registry, reducedMotion, clearShareFeedback]);
 
   const goToScene = useCallback(
     (sceneId: SceneId) => {
@@ -311,7 +383,7 @@ export const ExperienceProvider: React.FC<{
   }, []);
 
   const setActiveDigitPattern = useCallback((pattern: string) => {
-    const cleaned = pattern.replace(/[^0-9]/g, '').slice(0, 6);
+    const cleaned = sanitizeStreamPattern(pattern, 6);
     setState((prev) => ({
       ...prev,
       experiment: {
@@ -333,11 +405,7 @@ export const ExperienceProvider: React.FC<{
   }, []);
 
   const setStreamTargetPattern = useCallback((pattern: string) => {
-    const cleaned = pattern
-      .replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
-      .replace(/[٠-٩]/g, (ch) => String(ch.charCodeAt(0) - 0x0660))
-      .replace(/[^0-9]/g, '')
-      .slice(0, 6);
+    const cleaned = sanitizeStreamPattern(pattern, 6);
     setState((prev) => ({
       ...prev,
       experiment: { ...prev.experiment, streamTargetPattern: cleaned },
@@ -377,29 +445,30 @@ export const ExperienceProvider: React.FC<{
   );
 
   const shareCurrentState = useCallback(async () => {
-    const { step, scene } = resolveUrlSceneParam(
-      state.navigation.currentSceneId,
-      registry
-    );
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+    const payload = buildPrivacySafeUrlPayload(state, registry);
     const shareUrl = buildShareableUrl(
-      {
-        seed: state.experiment.seed,
-        step,
-        scene,
-        patternLength: state.experiment.probConfig.patternLength,
-        sequenceLength: state.experiment.probConfig.sequenceLength,
-        simulations: state.experiment.probConfig.simulations,
-        runNumber: state.experiment.probConfig.runNumber,
-      },
+      payload,
       typeof window !== 'undefined' ? window.location.href : undefined
     );
+    setLastShareUrl(shareUrl);
+
     try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
       await navigator.clipboard.writeText(shareUrl);
+      setShareStatus('copied');
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareStatus('idle');
+        shareTimerRef.current = null;
+      }, 2400);
     } catch {
-      // Ignore clipboard failure in headless/restricted context
+      setShareStatus('failed');
     }
-    setCopiedShare(true);
-    window.setTimeout(() => setCopiedShare(false), 2200);
   }, [state, registry]);
 
   const setSceneStateForId = useCallback(
@@ -452,7 +521,10 @@ export const ExperienceProvider: React.FC<{
       reducedMotion,
       resumedSessionBanner,
       dismissResumeBanner: () => setResumedSessionBanner(false),
-      copiedShare,
+      copiedShare: shareStatus === 'copied',
+      shareStatus,
+      lastShareUrl,
+      clearShareFeedback,
       shareCurrentState,
       goToScene,
       goToChapter,
@@ -475,7 +547,9 @@ export const ExperienceProvider: React.FC<{
       prevScene,
       reducedMotion,
       resumedSessionBanner,
-      copiedShare,
+      shareStatus,
+      lastShareUrl,
+      clearShareFeedback,
       shareCurrentState,
       goToScene,
       goToChapter,

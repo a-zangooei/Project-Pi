@@ -25,6 +25,7 @@ export const ExperienceProgressBar: React.FC = () => {
     currentScene,
     goToChapter,
     goToScene,
+    restartCurrentChapter,
     resumedSessionBanner,
     dismissResumeBanner,
     resetAll,
@@ -32,8 +33,12 @@ export const ExperienceProgressBar: React.FC = () => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const chapterScenes = registry.getScenesForChapter(currentChapter.id);
+  const canRestartChapter =
+    chapterScenes.length > 1 ||
+    chapterScenes.some((sc) => state.sceneStates[sc.id] !== undefined);
   const scenePos = registry.getScenePositionInChapter(currentScene.id);
   const totalScenes = registry.scenes.length;
   const globalIndex = registry.getSceneGlobalIndex(currentScene.id);
@@ -48,7 +53,10 @@ export const ExperienceProgressBar: React.FC = () => {
   useEffect(() => {
     if (!menuOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        menuTriggerRef.current?.focus();
+      }
     };
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -77,7 +85,7 @@ export const ExperienceProgressBar: React.FC = () => {
             <button
               type="button"
               onClick={resetAll}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#0A0E17] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] min-h-[34px]"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#0A0E17] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-500 hover:text-[#F4F1EA] min-h-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>شروع از ابتدا</span>
@@ -86,7 +94,7 @@ export const ExperienceProgressBar: React.FC = () => {
               type="button"
               onClick={dismissResumeBanner}
               aria-label="بستن پیام ادامه مسیر"
-              className="inline-flex items-center justify-center rounded-md p-1 text-[#C7CDD8] hover:text-[#F4F1EA] min-h-[34px] min-w-[34px]"
+              className="inline-flex items-center justify-center rounded-md p-1 text-[#C7CDD8] hover:text-[#F4F1EA] min-h-[34px] min-w-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -121,6 +129,7 @@ export const ExperienceProgressBar: React.FC = () => {
 
           <div className="relative shrink-0">
             <button
+              ref={menuTriggerRef}
               type="button"
               aria-expanded={menuOpen}
               aria-haspopup="true"
@@ -154,7 +163,7 @@ export const ExperienceProgressBar: React.FC = () => {
                         goToChapter(chapter.id);
                         setMenuOpen(false);
                       }}
-                      className={`w-full text-right rounded-lg px-3 py-2.5 flex items-start gap-2.5 transition-colors min-h-[44px] ${
+                      className={`w-full text-right rounded-lg px-3 py-2.5 flex items-start gap-2.5 transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         isCurrent
                           ? 'bg-sky-500/15 text-[#F4F1EA] border border-sky-400/45'
                           : 'text-[#C7CDD8] hover:bg-slate-800/70 hover:text-[#F4F1EA] border border-transparent'
@@ -186,6 +195,22 @@ export const ExperienceProgressBar: React.FC = () => {
                     </button>
                   );
                 })}
+                {canRestartChapter && (
+                  <div className="border-t border-slate-800/80 pt-1.5 mt-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        restartCurrentChapter();
+                        setMenuOpen(false);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#C7CDD8] hover:bg-slate-800/70 hover:text-[#F4F1EA] transition-colors min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                      <span>شروع دوباره این بخش</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -208,7 +233,7 @@ export const ExperienceProgressBar: React.FC = () => {
                   aria-label={sc.title}
                   title={sc.title}
                   aria-current={isActive ? 'step' : undefined}
-                  className="group inline-flex items-center py-2 px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
+                  className="group inline-flex items-center justify-center min-h-[36px] min-w-[24px] px-1.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
                 >
                   <span
                     className={`block h-2 rounded-full transition-all ${
@@ -226,7 +251,14 @@ export const ExperienceProgressBar: React.FC = () => {
         )}
 
         {/* Calm hairline progress bar */}
-        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800/80">
+        <div
+          role="progressbar"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="پیشرفت کلی در سفر"
+          className="h-1 w-full overflow-hidden rounded-full bg-slate-800/80"
+        >
           <div
             className="h-full rounded-full bg-sky-400 transition-all duration-300"
             style={{ width: `${progressPct}%` }}

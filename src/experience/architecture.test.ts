@@ -7,7 +7,14 @@ import {
   PI_TEASER_SLICE_28158,
   PI_TEASER_START_INDEX,
 } from '../data/piTeaser';
-import { buildShareableUrl, parseLabUrlParams, sanitizeSceneParam } from '../lib/urlState';
+import { sanitizeStreamPattern } from '../lib/infinityLab';
+import {
+  buildShareableUrl,
+  clampSequenceLength,
+  clampSimulations,
+  parseLabUrlParams,
+  sanitizeSceneParam,
+} from '../lib/urlState';
 import {
   CHAPTER_DEFINITIONS,
   createSceneRegistry,
@@ -30,6 +37,7 @@ import {
   LEGACY_STORAGE_COMPLETED_KEY,
   LEGACY_STORAGE_STEP_KEY,
   loadPersistedProgress,
+  resolveSceneId,
   savePersistedProgress,
   savePersistedSeed,
   type StorageAdapter,
@@ -631,4 +639,115 @@ test('Chapters 5 and 6: full 5+5 scene progression, backward traversal, completi
   assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
   assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), true);
 });
+
+test('Privacy-safe URL presets, numeric clamping, and rejection of custom personal queries', () => {
+  assert.equal(clampSequenceLength(1), 10);
+  assert.equal(clampSequenceLength(999_999), 10_000);
+  assert.equal(clampSimulations(2), 10);
+  assert.equal(clampSimulations(9_999), 500);
+
+  const builtPreset = buildShareableUrl(
+    {
+      seed: 'SAFE26',
+      step: 6,
+      scene: 'ch5-pi-choose',
+      sequenceLength: 50_000,
+      simulations: 5,
+      infinityEventId: 'one-in-100',
+      piSearchScope: 25_000,
+      digitPatternPreset: '777',
+      streamPatternPreset: '00000',
+    },
+    'https://example.org/Project-Pi/'
+  );
+  assert.ok(builtPreset.includes('event=one-in-100'));
+  assert.ok(builtPreset.includes('scope=25000'));
+  assert.ok(builtPreset.includes('dp=777'));
+  assert.ok(builtPreset.includes('sp=00000'));
+  assert.ok(builtPreset.includes('n=10000'));
+  assert.ok(builtPreset.includes('m=10'));
+
+  // Non-preset personal digit strings must never be serialized into shared links
+  const builtCustom = buildShareableUrl(
+    {
+      seed: 'SAFE26',
+      step: 6,
+      scene: 'ch5-pi-choose',
+      digitPatternPreset: '137504' as never,
+      streamPatternPreset: '987654' as never,
+      infinityEventId: 'one-in-999' as never,
+      piSearchScope: 12_345 as never,
+    },
+    'https://example.org/Project-Pi/'
+  );
+  assert.equal(builtCustom.includes('137504'), false);
+  assert.equal(builtCustom.includes('987654'), false);
+  assert.equal(builtCustom.includes('event='), false);
+  assert.equal(builtCustom.includes('scope='), false);
+  assert.equal(builtCustom.includes('dp='), false);
+  assert.equal(builtCustom.includes('sp='), false);
+
+  // Parsing arbitrary query parameters ignores unknown personal fields and rejects non-presets
+  const parsed = parseLabUrlParams(
+    '?seed=SAFE26&step=6&scene=ch5-pi-choose&n=99999&m=3&event=one-in-100&scope=50000&dp=137504&sp=007&q=800102&piQuery=13750412'
+  );
+  assert.equal(parsed.sequenceLength, 10_000);
+  assert.equal(parsed.simulations, 10);
+  assert.equal(parsed.infinityEventId, 'one-in-100');
+  assert.equal(parsed.piSearchScope, 50_000);
+  assert.equal(parsed.digitPatternPreset, undefined);
+  assert.equal(parsed.streamPatternPreset, '007');
+  assert.equal('q' in parsed, false);
+  assert.equal('piQuery' in parsed, false);
+});
+
+test('Legacy bookmarked scene URLs resolve cleanly and hydrate allow-listed presets', () => {
+  assert.equal(resolveSceneId('ch5-pi-main'), 'ch5-pi-choose');
+  assert.equal(resolveSceneId('ch6-meaning-main'), 'ch6-meaning-familiar');
+  assert.equal(resolveSceneId('non-existent'), undefined);
+
+  const storage = createMemoryStorage();
+  const hydrated = hydrateInitialExperienceState(
+    '?seed=TEST1&step=6&scene=ch5-pi-main&scope=25000&event=one-in-100&dp=2026&sp=007',
+    storage
+  );
+  assert.equal(hydrated.resumedFromSavedProgress, false);
+  assert.equal(hydrated.state.navigation.currentSceneId, 'ch5-pi-choose');
+  assert.equal(hydrated.state.experiment.seed, 'TEST1');
+  assert.equal(hydrated.state.experiment.piSearchScope, 25_000);
+  assert.equal(hydrated.state.experiment.infinityEventId, 'one-in-100');
+  assert.equal(hydrated.state.experiment.activeDigitPattern, '2026');
+  assert.equal(hydrated.state.experiment.probConfig.patternLength, 4);
+  assert.equal(hydrated.state.experiment.streamTargetPattern, '007');
+});
+
+test('Persisted progress deduplicates repeated chapter IDs across v3 and v2 storage', () => {
+  const v3Storage = createMemoryStorage({
+    pi_lab_progress_v3: JSON.stringify({
+      completedSceneIds: ['ch0-opening-main', 'ch0-opening-main'],
+      completedChapterIds: ['ch0-opening', 'ch0-opening', 'ch1-coin'],
+      lastVisitedSceneId: 'ch1-coin-prediction',
+      lastUpdatedAt: 1000,
+    }),
+  });
+  const loadedV3 = loadPersistedProgress(v3Storage);
+  assert.ok(loadedV3);
+  assert.deepEqual(loadedV3.completedSceneIds, ['ch0-opening-main']);
+  assert.deepEqual(loadedV3.completedChapterIds, ['ch0-opening', 'ch1-coin']);
+
+  const v2Storage = createMemoryStorage({
+    [LEGACY_STORAGE_STEP_KEY]: '3',
+    [LEGACY_STORAGE_COMPLETED_KEY]: JSON.stringify([1, 1, 2, 2]),
+  });
+  const loadedV2 = loadPersistedProgress(v2Storage);
+  assert.ok(loadedV2);
+  assert.deepEqual(loadedV2.completedChapterIds, ['ch0-opening', 'ch1-coin']);
+});
+
+test('sanitizeStreamPattern normalizes Persian and Arabic-Indic numerals and enforces max length', () => {
+  assert.equal(sanitizeStreamPattern('۱۲۳۴۵۶۷۸', 6), '123456');
+  assert.equal(sanitizeStreamPattern('٠١٢-٣٤٥', 6), '012345');
+  assert.equal(sanitizeStreamPattern('abc777xyz', 6), '777');
+});
+
 

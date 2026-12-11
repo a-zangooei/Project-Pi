@@ -1,6 +1,7 @@
-import React from 'react';
-import { Home, Search } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import React, { useState } from 'react';
+import { Home, RotateCcw, Search } from 'lucide-react';
+import { useExperience } from '../../../experience/ExperienceContext';
+import type { SceneComponentProps, SceneId } from '../../../experience/types';
 import {
   NarrativePrompt,
   OptionalDeepDive,
@@ -76,6 +77,19 @@ const FIVE_TERMS: readonly { term: string; def: string }[] = [
   { term: 'شواهد ارتباط عمدی', def: 'قرینه‌های مستقل از فرستنده، قصد و رمزگذاریِ از پیش تعیین‌شده.' },
 ];
 
+const JOURNEY_RECAP_LINKS: readonly {
+  stepFa: string;
+  label: string;
+  sceneId: SceneId;
+}[] = [
+  { stepFa: '۲', label: 'اتفاق نادر و سکه', sceneId: 'ch1-coin-prediction' },
+  { stepFa: '۳', label: 'تکرار و پنجره‌ها', sceneId: 'ch2-digits-windows' },
+  { stepFa: '۴', label: 'مرز بی‌نهایت', sceneId: 'ch3-inf-challenge' },
+  { stepFa: '۵', label: 'دنباله تصادفی', sceneId: 'ch4-stream-intro' },
+  { stepFa: '۶', label: 'بررسی عدد π', sceneId: 'ch5-pi-choose' },
+  { stepFa: '۷', label: 'الگو و معنا', sceneId: 'ch6-meaning-familiar' },
+];
+
 const Ch6MeaningFinaleScene: React.FC<SceneComponentProps<Ch6FinaleState>> = ({
   sceneState,
   setSceneState,
@@ -83,6 +97,8 @@ const Ch6MeaningFinaleScene: React.FC<SceneComponentProps<Ch6FinaleState>> = ({
   goToScene,
   reducedMotion,
 }) => {
+  const { resetAll } = useExperience();
+  const [confirmReset, setConfirmReset] = useState(false);
   const verdict = sceneState?.verdict ?? null;
 
   const handleSelect = (choice: FinaleVerdict) => {
@@ -152,23 +168,93 @@ const Ch6MeaningFinaleScene: React.FC<SceneComponentProps<Ch6FinaleState>> = ({
           </dl>
         </OptionalDeepDive>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 border-t border-slate-800/70 pt-5">
-          <button
-            type="button"
-            onClick={() => goToScene('ch5-pi-choose')}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span>جستجوی یک الگوی تازه در عدد π</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => goToScene('ch0-opening-main')}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-5 py-3 text-sm font-medium text-[#F4F1EA] hover:border-slate-500 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            <Home className="h-4 w-4 text-sky-400" aria-hidden="true" />
-            <span>بازگشت به آغازِ سفر</span>
-          </button>
+        <nav
+          aria-label="بازگشت سریع به ایستگاه‌های مسیر"
+          data-testid="ch6-journey-recap"
+          className="rounded-2xl stage-surface p-4 space-y-2.5"
+        >
+          <p className="text-xs font-medium text-[#939CAD]">
+            مرور سریعِ ایستگاه‌های این سفر:
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {JOURNEY_RECAP_LINKS.map((item) => (
+              <button
+                key={item.sceneId}
+                type="button"
+                onClick={() => goToScene(item.sceneId)}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0A0E17] px-3 py-2 text-right text-xs text-[#C7CDD8] hover:border-sky-400/60 hover:text-[#F4F1EA] transition-colors min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 text-[11px] font-bold text-sky-300 tabular-nums">
+                  {item.stepFa}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        <div className="space-y-4 border-t border-slate-800/70 pt-5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => goToScene('ch5-pi-choose')}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>جستجوی یک الگوی تازه در عدد π</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => goToScene('ch0-opening-main')}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#111726] px-5 py-3 text-sm font-medium text-[#F4F1EA] hover:border-slate-500 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+              <Home className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              <span>بازگشت به آغازِ سفر</span>
+            </button>
+          </div>
+
+          <div className="flex justify-center">
+            {!confirmReset ? (
+              <button
+                type="button"
+                data-testid="ch6-reset-trigger"
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[#939CAD] hover:text-[#F4F1EA] transition-colors min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>پاک کردن پیشرفت و شروع تازه</span>
+              </button>
+            ) : (
+              <div
+                role="group"
+                aria-label="تایید پاک کردن کامل پیشرفت"
+                data-testid="ch6-reset-confirm"
+                className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-rose-400/35 bg-rose-500/8 px-3.5 py-2.5 text-xs"
+              >
+                <span className="text-[#F4F1EA]">
+                  همهٔ پیشرفت ذخیره‌شده پاک شود؟
+                </span>
+                <button
+                  type="button"
+                  data-testid="ch6-reset-confirm-yes"
+                  onClick={() => {
+                    setConfirmReset(false);
+                    resetAll();
+                  }}
+                  className="rounded-lg bg-rose-400 px-3 py-1.5 font-semibold text-slate-950 hover:bg-rose-300 transition-colors min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                >
+                  بله، شروع تازه
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded-lg border border-slate-700 bg-[#0A0E17] px-3 py-1.5 text-[#C7CDD8] hover:text-[#F4F1EA] transition-colors min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                >
+                  انصراف
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </ProgressiveReveal>
     </div>

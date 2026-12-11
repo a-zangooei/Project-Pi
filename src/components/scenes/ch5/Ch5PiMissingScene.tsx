@@ -77,8 +77,8 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
       overrideQuery: result.query,
       overrideScope: next,
       lastActionNote: expanded.found && expanded.firstPosition1Based !== null
-        ? `با گسترش بازه از ${formatFaNumber(result.scope)} به ${formatFaNumber(next)} رقم، الگوی ${result.query} دقیقاً در جایگاه ${formatFaNumber(expanded.firstPosition1Based)} پیدا شد!`
-        : `بازه بررسی تا ${formatFaNumber(next)} رقم بازتر شد و ${result.query} هنوز در این بخش دیده نشد.`,
+        ? `با گسترش بازه از ${formatFaNumber(result.scope)} به ${formatFaNumber(next)} رقم، الگوی \u2066${result.query}\u2069 دقیقاً در جایگاه ${formatFaNumber(expanded.firstPosition1Based)} پیدا شد!`
+        : `بازه بررسی تا ${formatFaNumber(next)} رقم بازتر شد و \u2066${result.query}\u2069 هنوز در این بخش دیده نشد.`,
     });
   };
 
@@ -89,8 +89,8 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
       overrideQuery: shorterCandidate,
       overrideScope: result.scope,
       lastActionNote: check.found && check.firstPosition1Based !== null
-        ? `با حذفِ یک رقم از انتها، الگوی کوتاه‌تر ${shorterCandidate} در جایگاه ${formatFaNumber(check.firstPosition1Based)} پیدا شد.`
-        : `حتی الگوی کوتاه‌تر ${shorterCandidate} هم در ${formatFaNumber(result.scope)} رقم اول دیده نشد — می‌توانی یک رقم دیگر هم کم کنی.`,
+        ? `با حذفِ یک رقم از انتها، الگوی کوتاه‌تر \u2066${shorterCandidate}\u2069 در جایگاه ${formatFaNumber(check.firstPosition1Based)} پیدا شد.`
+        : `حتی الگوی کوتاه‌تر \u2066${shorterCandidate}\u2069 هم در ${formatFaNumber(result.scope)} رقم اول دیده نشد — می‌توانی یک رقم دیگر هم کم کنی.`,
     });
   };
 
@@ -133,7 +133,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
             })
           }
           aria-pressed={result.query === '777777' && result.scope === PI_DIGITS_COUNT}
-          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
+          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             result.query === '777777' && result.scope === PI_DIGITS_COUNT
               ? 'border-sky-400/80 bg-sky-500/15 text-[#F4F1EA]'
               : 'border-slate-800 bg-[#111726]/70 text-[#C7CDD8] hover:border-slate-600'
@@ -151,7 +151,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
             })
           }
           aria-pressed={result.query === '20001231' && result.scope === PI_DIGITS_COUNT}
-          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
+          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             result.query === '20001231' && result.scope === PI_DIGITS_COUNT
               ? 'border-sky-400/80 bg-sky-500/15 text-[#F4F1EA]'
               : 'border-slate-800 bg-[#111726]/70 text-[#C7CDD8] hover:border-slate-600'
@@ -171,7 +171,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
             })
           }
           aria-pressed={result.query === '800102' && result.scope === 25_000}
-          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] ${
+          className={`rounded-lg border px-3 py-1.5 text-xs transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             result.query === '800102' && result.scope === 25_000
               ? 'border-sky-400/80 bg-sky-500/15 text-[#F4F1EA]'
               : 'border-slate-800 bg-[#111726]/70 text-[#C7CDD8] hover:border-slate-600'
@@ -279,7 +279,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
               type="button"
               data-testid="ch5-expand-scope-btn"
               onClick={handleExpandScope}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-300 min-h-[44px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-400 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-300 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <Expand className="h-4 w-4" aria-hidden="true" />
               <span>گسترش به {formatFaNumber(result.nextLargerScope)} رقم محلی</span>
@@ -295,7 +295,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
               type="button"
               data-testid="ch5-shorten-pattern-btn"
               onClick={handleTryShorter}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs sm:text-sm text-[#F4F1EA] hover:border-amber-400/70 min-h-[44px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#111726] px-3.5 py-2 text-xs sm:text-sm text-[#F4F1EA] hover:border-amber-400/70 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               <Scissors className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               <span>
@@ -309,7 +309,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
             type="button"
             onClick={() => patchState({ showTailEdge: !showTailEdge })}
             aria-expanded={showTailEdge}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0D1322] px-3.5 py-2 text-xs sm:text-sm text-[#C7CDD8] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0D1322] px-3.5 py-2 text-xs sm:text-sm text-[#C7CDD8] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <Eye className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
             <span>{showTailEdge ? 'بستن لبهٔ جستجو' : 'تا کجا گشتیم؟'}</span>
@@ -318,7 +318,7 @@ const Ch5PiMissingScene: React.FC<SceneComponentProps<Ch5MissingState>> = ({
           <button
             type="button"
             onClick={() => goToScene('ch5-pi-choose')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-transparent px-3.5 py-2 text-xs sm:text-sm text-[#939CAD] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-transparent px-3.5 py-2 text-xs sm:text-sm text-[#939CAD] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
             <span>الگوی دیگر</span>

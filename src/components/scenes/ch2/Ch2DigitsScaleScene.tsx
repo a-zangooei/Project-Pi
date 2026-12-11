@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { sanitizeStreamPattern } from '../../../lib/infinityLab';
 import {
   buildSmoothLogProbabilityCurve,
   runSeededSimulations,
@@ -47,15 +48,12 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
   goNext,
 }) => {
   const { sequenceLength, simulations, runNumber } = experiment.probConfig;
-  const [localInput, setLocalInput] = useState<string>(
-    experiment.activeDigitPattern ?? '123'
-  );
+  const rawPattern = experiment.activeDigitPattern ?? '123';
 
   const activePattern = useMemo(() => {
-    const raw = (experiment.activeDigitPattern ?? localInput).replace(/[^0-9]/g, '');
-    if (raw.length >= 1 && raw.length <= 6) return raw;
-    return '123';
-  }, [experiment.activeDigitPattern, localInput]);
+    const raw = sanitizeStreamPattern(rawPattern, 6);
+    return raw.length >= 1 ? raw : '123';
+  }, [rawPattern]);
 
   const selectedSampleIdx = sceneState?.selectedSampleIdx ?? 0;
   const hasAdjusted = sceneState?.hasAdjusted ?? false;
@@ -89,15 +87,13 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
     ];
 
   const updatePattern = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '').slice(0, 6);
-    setLocalInput(cleaned);
+    const cleaned = sanitizeStreamPattern(val, 6);
     experimentActions.setActiveDigitPattern(cleaned);
     markCompleted();
-    setSceneState((prev) => ({
+    setSceneState({
       selectedSampleIdx: 0,
       hasAdjusted: true,
-      ...(prev ? {} : {}),
-    }));
+    });
   };
 
   const updateLength = (nextLen: number) => {
@@ -187,7 +183,7 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
                   key={preset.label}
                   type="button"
                   onClick={() => updatePattern(preset.label)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs min-h-[38px] transition-colors ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs min-h-[38px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     activePattern === preset.label
                       ? 'border-sky-400 bg-sky-500/18 text-[#F4F1EA]'
                       : 'border-slate-800 bg-[#111726] text-[#C7CDD8] hover:border-slate-600'
@@ -201,19 +197,20 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
               <input
                 aria-label="الگوی عددی ۱ تا ۶ رقمی"
                 type="text"
+                inputMode="numeric"
                 dir="ltr"
                 maxLength={6}
-                value={experiment.activeDigitPattern ?? localInput}
+                value={rawPattern}
                 onChange={(e) => updatePattern(e.target.value)}
                 placeholder="دلخواه"
-                className="w-24 rounded-lg border border-slate-700 bg-[#0A0E17] px-2.5 py-1.5 text-xs sm:text-sm font-mono text-amber-300 min-h-[38px] focus:border-sky-400 focus:outline-none"
+                className="w-24 rounded-lg border border-slate-700 bg-[#0A0E17] px-2.5 py-1.5 text-xs sm:text-sm font-mono text-amber-300 min-h-[38px] focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30"
               />
             </div>
 
             <button
               type="button"
               onClick={triggerFreshRun}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/14 px-3.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/24 min-h-[40px] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/14 px-3.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/24 min-h-[40px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>سری تازه (نوبت {formatFaNumber(runNumber)})</span>
@@ -249,7 +246,7 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
                   key={lenOpt}
                   type="button"
                   onClick={() => updateLength(lenOpt)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium min-h-[38px] transition-colors ${
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium min-h-[38px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     sequenceLength === lenOpt
                       ? 'border-sky-400 bg-sky-500/18 text-[#F4F1EA]'
                       : 'border-slate-800 bg-[#111726] text-[#C7CDD8] hover:border-slate-600'
@@ -434,7 +431,7 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
                   markCompleted();
                   setSceneState({ selectedSampleIdx: idx, hasAdjusted: true });
                 }}
-                className={`rounded-lg border px-2.5 py-1.5 text-xs min-h-[36px] transition-colors ${
+                className={`rounded-lg border px-2.5 py-1.5 text-xs min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   selectedSampleIdx === idx
                     ? 'border-sky-400 bg-sky-500/18 text-[#F4F1EA]'
                     : 'border-slate-800 bg-[#111726] text-[#C7CDD8] hover:border-slate-600'
@@ -484,7 +481,7 @@ const Ch2DigitsScaleScene: React.FC<SceneComponentProps<Ch2ScaleState>> = ({
                   runNumber,
                 });
               }}
-              className={`rounded-md border px-3 py-1.5 text-xs min-h-[36px] ${
+              className={`rounded-md border px-3 py-1.5 text-xs min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 simulations === mOpt
                   ? 'border-sky-400 bg-sky-500/18 text-[#F4F1EA]'
                   : 'border-slate-800 bg-[#0A0E17] text-[#C7CDD8]'

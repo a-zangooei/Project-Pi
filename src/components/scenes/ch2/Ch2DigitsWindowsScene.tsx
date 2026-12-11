@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Eye, Pause, RefreshCw, SkipForward, Sparkles } from 'lucide-react';
+import { sanitizeStreamPattern } from '../../../lib/infinityLab';
 import { createPrng } from '../../../lib/prng';
 import { getProbabilitySummary } from '../../../lib/probability';
 import {
@@ -47,9 +48,8 @@ const Ch2DigitsWindowsScene: React.FC<SceneComponentProps<Ch2WindowsState>> = ({
   reducedMotion,
 }) => {
   const activePattern = useMemo(() => {
-    const raw = (experiment.activeDigitPattern ?? '123').replace(/[^0-9]/g, '');
-    if (raw.length >= 1 && raw.length <= 6) return raw;
-    return '123';
+    const raw = sanitizeStreamPattern(experiment.activeDigitPattern ?? '123', 6);
+    return raw.length >= 1 ? raw : '123';
   }, [experiment.activeDigitPattern]);
 
   const tapeRun = sceneState?.tapeRun ?? 1;
@@ -114,7 +114,7 @@ const Ch2DigitsWindowsScene: React.FC<SceneComponentProps<Ch2WindowsState>> = ({
   const matchIdxInTape = scannerTape.indexOf(activePattern);
 
   const choosePattern = (val: string) => {
-    const cleaned = val.replace(/[^0-9]/g, '').slice(0, 6);
+    const cleaned = sanitizeStreamPattern(val, 6);
     experimentActions.setActiveDigitPattern(cleaned);
     markCompleted();
     setSceneState((prev) => ({
@@ -204,6 +204,7 @@ const Ch2DigitsWindowsScene: React.FC<SceneComponentProps<Ch2WindowsState>> = ({
             <input
               aria-label="الگوی دلخواه ۱ تا ۶ رقمی"
               type="text"
+              inputMode="numeric"
               dir="ltr"
               maxLength={6}
               value={experiment.activeDigitPattern ?? '123'}

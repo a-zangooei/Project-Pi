@@ -221,7 +221,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                       hasVerified: prev?.hasVerified ?? false,
                     }));
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-300 min-h-[38px]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-300 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
                 >
                   {isPlayingDemo ? (
                     <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -242,7 +242,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                       hasVerified: prev?.hasVerified ?? false,
                     }));
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#111726] px-3 py-1.5 text-xs text-[#F4F1EA] hover:border-slate-500 min-h-[38px]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#111726] px-3 py-1.5 text-xs text-[#F4F1EA] hover:border-slate-500 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   <SkipForward className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
                   <span>قدم بعدی ({formatFaNumber(demoStep)} از ۳)</span>
@@ -281,9 +281,16 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                   })}
                 </div>
                 <p className="text-xs text-[#C7CDD8] leading-relaxed">
-                  {demoStep >= 2
-                    ? 'بعد از 3، هیچ 123 تازه‌ای نمی‌تواند از وسطِ قبلی شروع شود؛ پس رخدادها بین رشته‌های بیشتری پخش می‌شوند.'
-                    : 'روی رقم 3 تمام می‌شود و با خودش هم‌پوشانی نمی‌سازد.'}
+                  {demoStep >= 2 ? (
+                    <>
+                      بعد از <span className="type-mono-num text-sky-300">3</span>، هیچ{' '}
+                      <span className="type-mono-num text-sky-300">123</span> تازه‌ای نمی‌تواند از وسطِ قبلی شروع شود؛ پس رخدادها بین رشته‌های بیشتری پخش می‌شوند.
+                    </>
+                  ) : (
+                    <>
+                      روی رقم <span className="type-mono-num text-sky-300">3</span> تمام می‌شود و با خودش هم‌پوشانی نمی‌سازد.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -319,9 +326,18 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                   })}
                 </div>
                 <p className="text-xs text-[#C7CDD8] leading-relaxed">
-                  {demoStep >= 2
-                    ? 'نگاه کن! در 1111 دو بار 111 روی هم می‌افتند. رخدادها خوشه‌ای می‌شوند، پس رشته‌های بیشتری بی‌نصیب می‌مانند!'
-                    : 'وقتی 111 می‌آید، اگر رقم بعدی هم 1 باشد فوراً یک 111 دیگر بغل دستش ساخته می‌شود.'}
+                  {demoStep >= 2 ? (
+                    <>
+                      نگاه کن! در <span className="type-mono-num text-amber-300">1111</span> دو بار{' '}
+                      <span className="type-mono-num text-amber-300">111</span> روی هم می‌افتند. رخدادها خوشه‌ای می‌شوند، پس رشته‌های بیشتری بی‌نصیب می‌مانند!
+                    </>
+                  ) : (
+                    <>
+                      وقتی <span className="type-mono-num text-amber-300">111</span> می‌آید، اگر رقم بعدی هم{' '}
+                      <span className="type-mono-num text-amber-300">1</span> باشد فوراً یک{' '}
+                      <span className="type-mono-num text-amber-300">111</span> دیگر بغل دستش ساخته می‌شود.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -330,7 +346,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
             <div className="border-t border-slate-800/70 pt-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-[#C7CDD8]">
-                  می‌خواهی در عمل هم ببینی؟ هر دو را هم‌زمان در ۵۰۰ رشته ۱٬۰۰۰ رقمی امتحان کن:
+                  می‌خواهی در عمل هم ببینی؟ هر دو را جداگانه در ۵۰۰ رشته ۱٬۰۰۰ رقمی امتحان کن:
                 </span>
                 <button
                   type="button"
@@ -344,7 +360,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                       hasVerified: true,
                     }));
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/14 px-3.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/24 min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/14 px-3.5 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/24 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -412,7 +428,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                   });
                   goToScene('ch2-digits-scale');
                 }}
-                className="rounded-lg border border-sky-400/40 bg-sky-500/14 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/24 min-h-[38px]"
+                className="rounded-lg border border-sky-400/40 bg-sky-500/14 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/24 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 امتحان <span className="type-mono-num mx-0.5">123</span> در آزمایشگاه قبلی
               </button>
@@ -427,7 +443,7 @@ const Ch2DigitsOverlapScene: React.FC<SceneComponentProps<Ch2OverlapState>> = ({
                   });
                   goToScene('ch2-digits-scale');
                 }}
-                className="rounded-lg border border-amber-400/40 bg-amber-400/14 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-400/24 min-h-[38px]"
+                className="rounded-lg border border-amber-400/40 bg-amber-400/14 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-400/24 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 امتحان <span className="type-mono-num mx-0.5">111</span> در آزمایشگاه قبلی
               </button>

@@ -115,7 +115,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
             <button
               type="button"
               onClick={() => patchState({ selectedIds: [baseline.id] })}
-              className="rounded-lg border border-slate-800 bg-[#111726] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-600 min-h-[36px]"
+              className="rounded-lg border border-slate-800 bg-[#111726] px-2.5 py-1 text-xs text-[#C7CDD8] hover:border-slate-600 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               فقط ۱ الگو
             </button>
@@ -123,7 +123,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
               type="button"
               data-testid="ch6-select-all-patterns"
               onClick={() => patchState({ selectedIds: candidates.map((c) => c.id) })}
-              className="rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs text-amber-200 hover:bg-amber-400/20 min-h-[36px]"
+              className="rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1 text-xs text-amber-200 hover:bg-amber-400/20 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               روشن کردن همه ({formatFaNumber(candidates.length)})
             </button>
@@ -188,7 +188,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
                   type="button"
                   aria-pressed={active}
                   onClick={() => patchState({ sequenceLength: len })}
-                  className={`rounded-lg border px-2.5 py-1 text-xs transition-colors min-h-[36px] ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs transition-colors min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     active
                       ? 'border-sky-400/80 bg-sky-500/15 text-[#F4F1EA]'
                       : 'border-slate-800 bg-[#0D1322] text-[#939CAD] hover:border-slate-600'
@@ -202,7 +202,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
           <button
             type="button"
             onClick={() => patchState({ runNumber: runNumber + 1 })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0D1322] px-3 py-1.5 text-xs text-[#C7CDD8] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[36px]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0D1322] px-3 py-1.5 text-xs text-[#C7CDD8] hover:border-slate-600 hover:text-[#F4F1EA] min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <RotateCcw className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
             <span>نمونه‌های تازه</span>
@@ -215,7 +215,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
             rows={[
               {
                 id: 'single',
-                label: `فقط ۱ الگوی مشخص از پیش (${baseline.pattern})`,
+                label: `فقط ۱ الگوی مشخص از پیش (\u2066${baseline.pattern}\u2069)`,
                 valueLabel: `${formatFaNumber(simulation.baselineHitTrials)} / ${formatFaNumber(SIMULATION_TRIALS)} (${formatPercentFa(simulation.baselineHitRate, 1)})`,
                 percent: simulation.baselineHitRate * 100,
                 tone: 'active',
@@ -255,7 +255,7 @@ const Ch6MeaningMultipleScene: React.FC<SceneComponentProps<Ch6MultipleState>> =
                   type="button"
                   aria-pressed={inspectedHit?.id === hit.id}
                   onClick={() => patchState({ inspectedPatternId: hit.id })}
-                  className={`rounded-md border px-2 py-1 type-mono-num text-xs min-h-[34px] ${
+                  className={`rounded-md border px-2 py-1 type-mono-num text-xs min-h-[34px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                     inspectedHit?.id === hit.id
                       ? 'border-amber-400 bg-amber-400/20 text-amber-200 font-bold'
                       : 'border-slate-800 bg-[#111726] text-[#C7CDD8] hover:border-slate-600'

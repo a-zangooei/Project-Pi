@@ -73,7 +73,11 @@ export const PiDigitMapCanvas: React.FC<PiDigitMapCanvasProps> = ({
         }
       }
     }
-    return { bright, dimmed };
+    const brightImageData =
+      typeof ImageData !== 'undefined' ? new ImageData(bright, CANVAS_W, CANVAS_H) : null;
+    const dimmedImageData =
+      typeof ImageData !== 'undefined' ? new ImageData(dimmed, CANVAS_W, CANVAS_H) : null;
+    return { brightImageData, dimmedImageData };
   }, []);
 
   useEffect(() => {
@@ -83,8 +87,8 @@ export const PiDigitMapCanvas: React.FC<PiDigitMapCanvasProps> = ({
     if (!ctx) return;
 
     const hasMatches = matchIndices.length > 0 && query.length > 0;
-    const source = hasMatches ? pixelBuffers.dimmed : pixelBuffers.bright;
-    const imgData = new ImageData(new Uint8ClampedArray(source), CANVAS_W, CANVAS_H);
+    const imgData = hasMatches ? pixelBuffers.dimmedImageData : pixelBuffers.brightImageData;
+    if (!imgData) return;
     ctx.putImageData(imgData, 0, 0);
 
     if (hasMatches) {

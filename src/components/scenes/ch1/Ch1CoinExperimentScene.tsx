@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { createPrng } from '../../../lib/prng';
 import { formatFaNumber } from '../../../lib/persianFormat';
@@ -33,6 +33,15 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
   const manualRun = sceneState?.manualRun ?? 1;
   const flips = sceneState?.flips ?? [];
   const [isSpinning, setIsSpinning] = useState(false);
+  const spinTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (spinTimerRef.current !== null) {
+        window.clearTimeout(spinTimerRef.current);
+      }
+    };
+  }, []);
 
   const deterministicFlipStream = useMemo(() => {
     const rng = createPrng(experiment.seed, `interactive-coin:run=${manualRun}`);
@@ -65,13 +74,22 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
     }
   }
 
+  const reachedFlipLimit = flips.length >= deterministicFlipStream.length;
+
   const triggerSpinEffect = () => {
     if (reducedMotion) return;
+    if (spinTimerRef.current !== null) {
+      window.clearTimeout(spinTimerRef.current);
+    }
     setIsSpinning(true);
-    window.setTimeout(() => setIsSpinning(false), 380);
+    spinTimerRef.current = window.setTimeout(() => {
+      setIsSpinning(false);
+      spinTimerRef.current = null;
+    }, 380);
   };
 
   const handleFlipOnce = () => {
+    if (reachedFlipLimit) return;
     markCompleted();
     triggerSpinEffect();
     setSceneState((prev) => {
@@ -88,10 +106,14 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
   };
 
   const handleFlipTen = () => {
+    if (reachedFlipLimit) return;
     markCompleted();
     triggerSpinEffect();
     setSceneState((prev) => {
       const prevFlips = prev?.flips ?? [];
+      if (prevFlips.length >= deterministicFlipStream.length) {
+        return { manualRun: prev?.manualRun ?? 1, flips: prevFlips };
+      }
       const nextSlice = deterministicFlipStream.slice(
         prevFlips.length,
         prevFlips.length + 10
@@ -135,9 +157,10 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
           <div className="flex items-center gap-5">
             <button
               type="button"
+              disabled={reachedFlipLimit}
               onClick={handleFlipOnce}
               aria-label="پرتاب یک بار سکه"
-              className="group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-full"
+              className="group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-full disabled:opacity-55 disabled:cursor-not-allowed"
             >
               <div
                 className={`h-24 w-24 sm:h-28 sm:w-28 rounded-full flex flex-col items-center justify-center border-4 transition-colors select-none ${
@@ -199,8 +222,9 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
           <div className="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
             <button
               type="button"
+              disabled={reachedFlipLimit}
               onClick={handleFlipOnce}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300 transition-colors min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300 transition-colors min-h-[46px] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               <span>پرتاب سکه</span>
             </button>
@@ -210,6 +234,7 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
               holdingLabel="در حال پرتاب..."
               holdDurationMs={380}
               reducedMotion={reducedMotion}
+              disabled={reachedFlipLimit}
               onTrigger={handleFlipTen}
             />
 
@@ -218,6 +243,16 @@ const Ch1CoinExperimentScene: React.FC<SceneComponentProps<Ch1ExperimentState>> 
             )}
           </div>
         </div>
+
+        {reachedFlipLimit && (
+          <p
+            role="status"
+            data-testid="coin-limit-note"
+            className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed"
+          >
+            به سقف {formatFaNumber(deterministicFlipStream.length)} پرتابِ این سکه رسیدی. برای ادامه «سکه تازه» بزن یا به نمای ۴۰ آزمایش هم‌زمان برو.
+          </p>
+        )}
 
         {/* Visual Flip Trail */}
         <div className="space-y-2.5 border-t border-slate-800/70 pt-4">

@@ -228,7 +228,7 @@ const Ch1CoinScaleScene: React.FC<SceneComponentProps<Ch1ScaleState>> = ({
               <strong className="text-sky-300">
                 {formatPercentFa(batchExperiment.summary.exactSequenceProbability, 1)}
               </strong>{' '}
-              می‌دهد — اما حتی در ۱۲۰ پرتاب هم همیشه چند آزمایش شکست می‌خورند (احتمال بالا به معنای قطعیت ۱۰۰٪ نیست).
+              می‌دهد — اما حتی در ۱۲۰ پرتاب هم معمولاً هنوز آزمایش‌هایی بدون موفقیت تمام می‌شوند (احتمال بالا به معنای قطعیت ۱۰۰٪ نیست).
             </p>
           </OptionalDeepDive>
         </div>

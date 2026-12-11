@@ -65,7 +65,7 @@ const FOUR_LAYERS: readonly {
     label: 'معنای شخصی دارد',
     question: 'آیا برای ذهنِ ما یادآورِ چیزِ آشنایی است؟',
     detail:
-      'تاریخ تولد، نام و 1234 برای ما مهم‌اند، اما معنا را «ذهنِ خواننده» می‌بیند — خودِ دنبالهٔ رقم‌ها فرقی بین 1234 و 6189 نمی‌گذارد.',
+      'تاریخ تولد، نام و \u20661234\u2069 برای ما مهم‌اند، اما معنا را «ذهنِ خواننده» می‌بیند — خودِ دنبالهٔ رقم‌ها فرقی بین \u20661234\u2069 و \u20666189\u2069 نمی‌گذارد.',
   },
   {
     id: 'intentional',
@@ -269,9 +269,11 @@ const Ch6MeaningMessageScene: React.FC<SceneComponentProps<Ch6MessageState>> = (
               return (
                 <button
                   key={layer.id}
+                  id={`ch6-layer-tab-${layer.id}`}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-controls={`ch6-layer-panel-${layer.id}`}
                   onClick={() => patchState({ activeLayer: layer.id })}
                   className={`rounded-xl border px-3 py-2.5 text-right transition-colors min-h-[56px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     selected
@@ -291,6 +293,8 @@ const Ch6MeaningMessageScene: React.FC<SceneComponentProps<Ch6MessageState>> = (
           </div>
           <div
             role="tabpanel"
+            id={`ch6-layer-panel-${layerInfo.id}`}
+            aria-labelledby={`ch6-layer-tab-${layerInfo.id}`}
             key={layerInfo.id}
             className="rounded-xl stage-surface px-4 py-3.5 space-y-1 animate-soft-reveal"
           >

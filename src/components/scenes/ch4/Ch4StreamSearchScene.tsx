@@ -429,7 +429,7 @@ const Ch4StreamSearchScene: React.FC<SceneComponentProps<Ch4SearchState>> = ({
                         })
                       }
                       aria-label="رخداد قبلی"
-                      className="rounded-md border border-slate-800 bg-[#111726] p-1 text-[#C7CDD8] hover:text-[#F4F1EA]"
+                      className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-slate-800 bg-[#111726] p-1 text-[#C7CDD8] hover:text-[#F4F1EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
@@ -453,7 +453,7 @@ const Ch4StreamSearchScene: React.FC<SceneComponentProps<Ch4SearchState>> = ({
                         })
                       }
                       aria-label="رخداد بعدی"
-                      className="rounded-md border border-slate-800 bg-[#111726] p-1 text-[#C7CDD8] hover:text-[#F4F1EA]"
+                      className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-md border border-slate-800 bg-[#111726] p-1 text-[#C7CDD8] hover:text-[#F4F1EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                     </button>
@@ -470,7 +470,7 @@ const Ch4StreamSearchScene: React.FC<SceneComponentProps<Ch4SearchState>> = ({
                       hasSearched: true,
                     })
                   }
-                  className="text-sky-300 hover:text-sky-200 underline underline-offset-4 mr-1"
+                  className="rounded text-sky-300 hover:text-sky-200 underline underline-offset-4 mr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   {focusMatchOrdinal === -1 ? 'پرش روی رخداد' : 'دیدن انتهای دنباله'}
                 </button>

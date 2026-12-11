@@ -90,10 +90,14 @@ export function createInitialEngineState(
 
   const baseProgress = createInitialProgressState(registry);
   const completedSceneIds = Array.isArray(options?.progress?.completedSceneIds)
-    ? options.progress.completedSceneIds.filter((id) => registry.isValidSceneId(id))
+    ? Array.from(new Set(options.progress.completedSceneIds.filter((id) => registry.isValidSceneId(id))))
     : baseProgress.completedSceneIds;
   const completedChapterIds = Array.isArray(options?.progress?.completedChapterIds)
-    ? options.progress.completedChapterIds.filter((id) => Boolean(registry.getChapterById(id)))
+    ? Array.from(
+        new Set(
+          options.progress.completedChapterIds.filter((id) => Boolean(registry.getChapterById(id)))
+        )
+      )
     : baseProgress.completedChapterIds;
 
   return {

@@ -47,10 +47,11 @@ const LEGACY_SCENE_ID_MAP: Record<string, SceneId> = {
   'ch6-meaning-main': 'ch6-meaning-familiar',
 };
 
-function resolvePersistedSceneId(
-  rawId: string,
-  registry: SceneRegistry
+export function resolveSceneId(
+  rawId: string | undefined,
+  registry: SceneRegistry = defaultSceneRegistry
 ): SceneId | undefined {
+  if (!rawId) return undefined;
   if (registry.isValidSceneId(rawId)) return rawId;
   const mapped = LEGACY_SCENE_ID_MAP[rawId];
   if (mapped && registry.isValidSceneId(mapped)) return mapped;
@@ -71,17 +72,22 @@ export function loadPersistedProgress(
         const completedSceneIds = Array.isArray(parsed.completedSceneIds)
           ? parsed.completedSceneIds
               .filter((id): id is string => typeof id === 'string')
-              .map((id) => resolvePersistedSceneId(id, registry))
+              .map((id) => resolveSceneId(id, registry))
               .filter((id): id is SceneId => Boolean(id))
           : [];
         const completedChapterIds = Array.isArray(parsed.completedChapterIds)
-          ? parsed.completedChapterIds.filter(
-              (id): id is ChapterId => typeof id === 'string' && Boolean(registry.getChapterById(id as ChapterId))
+          ? Array.from(
+              new Set(
+                parsed.completedChapterIds.filter(
+                  (id): id is ChapterId =>
+                    typeof id === 'string' && Boolean(registry.getChapterById(id as ChapterId))
+                )
+              )
             )
           : [];
         const resolvedLast =
           typeof parsed.lastVisitedSceneId === 'string'
-            ? resolvePersistedSceneId(parsed.lastVisitedSceneId, registry)
+            ? resolveSceneId(parsed.lastVisitedSceneId, registry)
             : undefined;
         const lastVisitedSceneId =
           resolvedLast ?? registry.scenes[0]?.id ?? 'ch0-opening-main';
@@ -114,7 +120,9 @@ export function loadPersistedProgress(
             if (Number.isInteger(s)) {
               const ch = registry.getChapterByStep(s);
               if (ch) {
-                completedChapterIds.push(ch.id);
+                if (!completedChapterIds.includes(ch.id)) {
+                  completedChapterIds.push(ch.id);
+                }
                 for (const scId of ch.sceneIds) {
                   if (!completedSceneIds.includes(scId)) {
                     completedSceneIds.push(scId);
@@ -215,12 +223,13 @@ export function hydrateInitialExperienceState(
   let resumedFromSavedProgress = false;
 
   if (hasUrlLocation) {
-    if (urlParsed.scene && registry.isValidSceneId(urlParsed.scene)) {
-      const targetScene = registry.getSceneById(urlParsed.scene);
+    const resolvedUrlScene = resolveSceneId(urlParsed.scene, registry);
+    if (resolvedUrlScene) {
+      const targetScene = registry.getSceneById(resolvedUrlScene);
       const targetChapter = targetScene ? registry.getChapterById(targetScene.chapterId) : undefined;
       // Ensure scene matches step if both provided, or prefer valid scene
       if (!params.has('step') || targetChapter?.stepNumber === urlParsed.step) {
-        initialSceneId = urlParsed.scene;
+        initialSceneId = resolvedUrlScene;
       }
     }
     if (!initialSceneId) {
@@ -241,11 +250,24 @@ export function hydrateInitialExperienceState(
       experiment: {
         seed: resolvedSeed,
         probConfig: {
-          patternLength: urlParsed.patternLength ?? DEFAULT_PROB_CONFIG.patternLength,
+          patternLength:
+            urlParsed.digitPatternPreset?.length ??
+            urlParsed.patternLength ??
+            DEFAULT_PROB_CONFIG.patternLength,
           sequenceLength: urlParsed.sequenceLength ?? DEFAULT_PROB_CONFIG.sequenceLength,
           simulations: urlParsed.simulations ?? DEFAULT_PROB_CONFIG.simulations,
           runNumber: urlParsed.runNumber ?? DEFAULT_PROB_CONFIG.runNumber,
         },
+        ...(urlParsed.infinityEventId ? { infinityEventId: urlParsed.infinityEventId } : {}),
+        ...(urlParsed.piSearchScope !== undefined
+          ? { piSearchScope: urlParsed.piSearchScope }
+          : {}),
+        ...(urlParsed.digitPatternPreset
+          ? { activeDigitPattern: urlParsed.digitPatternPreset }
+          : {}),
+        ...(urlParsed.streamPatternPreset
+          ? { streamTargetPattern: urlParsed.streamPatternPreset }
+          : {}),
       },
     },
     registry

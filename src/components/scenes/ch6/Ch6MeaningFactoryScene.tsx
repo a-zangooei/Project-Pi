@@ -124,7 +124,7 @@ const Ch6MeaningFactoryScene: React.FC<SceneComponentProps<Ch6FactoryState>> = (
                   setShowAllChips(false);
                   patchState({ streamLength: len, selectedMatchId: null });
                 }}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors min-h-[38px] ${
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   active
                     ? 'border-sky-400/80 bg-sky-500/15 text-[#F4F1EA]'
                     : 'border-slate-800 bg-[#111726]/70 text-[#939CAD] hover:border-slate-600'
@@ -142,7 +142,7 @@ const Ch6MeaningFactoryScene: React.FC<SceneComponentProps<Ch6FactoryState>> = (
             setShowAllChips(false);
             patchState({ runNumber: runNumber + 1, selectedMatchId: null });
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-1.5 text-xs sm:text-sm text-[#F4F1EA] hover:border-sky-400/70 min-h-[38px]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111726] px-3.5 py-1.5 text-xs sm:text-sm text-[#F4F1EA] hover:border-sky-400/70 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           <RefreshCw className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
           <span>ساخت رشتهٔ تازه</span>
@@ -275,7 +275,7 @@ const Ch6MeaningFactoryScene: React.FC<SceneComponentProps<Ch6FactoryState>> = (
                 <button
                   type="button"
                   onClick={() => setShowAllChips((v) => !v)}
-                  className="rounded-lg border border-dashed border-slate-700 px-3 py-1.5 text-xs text-sky-300 hover:border-sky-400 min-h-[36px]"
+                  className="rounded-lg border border-dashed border-slate-700 px-3 py-1.5 text-xs text-sky-300 hover:border-sky-400 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   {showAllChips
                     ? 'نمایش کمتر'

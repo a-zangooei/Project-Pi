@@ -59,6 +59,10 @@ export function getSceneComponentRegistration(
   return registration;
 }
 
+export function resetSceneComponentRegistration(sceneId: SceneId): void {
+  lazyCache.delete(sceneId);
+}
+
 export function preloadSceneComponent(sceneId: SceneId): void {
   const reg = getSceneComponentRegistration(sceneId);
   if (!reg) return;
