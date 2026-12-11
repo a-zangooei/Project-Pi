@@ -59,7 +59,12 @@ const LEGACY_SCENE_ID_MAP: Record<string, SceneId> = {
   'ch5-pi-found': 'ch5-pi-all-numbers',
   'ch5-pi-missing': 'ch5-pi-all-numbers',
   'ch5-pi-limits': 'ch5-pi-unknown-wrap',
-  'ch6-meaning-main': 'ch6-meaning-familiar',
+  'ch6-meaning-main': 'ch6-hidden-number',
+  'ch6-meaning-familiar': 'ch6-hidden-number',
+  'ch6-meaning-multiple': 'ch6-hidden-meaning',
+  'ch6-meaning-factory': 'ch6-hidden-meaning',
+  'ch6-meaning-message': 'ch6-hidden-meaning',
+  'ch6-meaning-finale': 'ch6-hidden-wrap',
 };
 
 export function resolveSceneId(

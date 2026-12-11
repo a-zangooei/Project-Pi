@@ -35,11 +35,14 @@ const loaders: Record<SceneId, () => Promise<{ default: React.ComponentType<Scen
   'ch5-pi-normality-question': () => import('../components/scenes/ch5/Ch5PiNormalityQuestionScene'),
   'ch5-pi-visual-compare': () => import('../components/scenes/ch5/Ch5PiVisualCompareScene'),
   'ch5-pi-unknown-wrap': () => import('../components/scenes/ch5/Ch5PiUnknownWrapScene'),
-  'ch6-meaning-familiar': () => import('../components/scenes/ch6/Ch6MeaningFamiliarScene'),
-  'ch6-meaning-multiple': () => import('../components/scenes/ch6/Ch6MeaningMultipleScene'),
-  'ch6-meaning-factory': () => import('../components/scenes/ch6/Ch6MeaningFactoryScene'),
-  'ch6-meaning-message': () => import('../components/scenes/ch6/Ch6MeaningMessageScene'),
-  'ch6-meaning-finale': () => import('../components/scenes/ch6/Ch6MeaningFinaleScene'),
+  'ch6-hidden-number': () => import('../components/scenes/ch6/Ch6HiddenNumberScene'),
+  'ch6-hidden-encoding': () => import('../components/scenes/ch6/Ch6HiddenEncodingScene'),
+  'ch6-hidden-word': () => import('../components/scenes/ch6/Ch6HiddenWordScene'),
+  'ch6-hidden-sentence': () => import('../components/scenes/ch6/Ch6HiddenSentenceScene'),
+  'ch6-hidden-conversation': () => import('../components/scenes/ch6/Ch6HiddenConversationScene'),
+  'ch6-hidden-book': () => import('../components/scenes/ch6/Ch6HiddenBookScene'),
+  'ch6-hidden-meaning': () => import('../components/scenes/ch6/Ch6HiddenMeaningScene'),
+  'ch6-hidden-wrap': () => import('../components/scenes/ch6/Ch6HiddenWrapScene'),
 };
 
 const lazyCache = new Map<SceneId, SceneComponentRegistration>();

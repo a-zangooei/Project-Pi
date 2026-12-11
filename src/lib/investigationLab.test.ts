@@ -10,12 +10,19 @@ import {
   buildRepeatingDigitSequence,
   CH5_KNOWLEDGE_STATEMENTS,
   CH5_PI_SEARCH_PRESETS,
+  CH6_CONVERSATION_PRESETS,
+  CH6_FINAL_STATEMENTS,
+  CH6_LATIN_CODEBOOK,
   comparePatternInRandomAndPi,
+  compareSentenceWordsVsWhole,
   computeDigitFrequencySummary,
   describePiSearchOutcome,
+  encodeLatinTextToDigits,
+  estimateBookScaleMetrics,
   generateSeededPiCandidate,
   getNextPiSearchScope,
   getPiMatchContextSlice,
+  inspectConversationInPi,
   PI_OPENING_DIGITS,
   runPairedMultiPatternSimulation,
   scanRecognizablePatterns,
@@ -340,4 +347,76 @@ test('buildRepeatingDigitSequence, buildNonNormalIrrationalDigits, and computeDi
   assert.equal(CH5_KNOWLEDGE_STATEMENTS.length, 5);
   assert.equal(CH5_KNOWLEDGE_STATEMENTS.filter((s) => s.isTrue).length, 2);
 });
+
+test('Phase 5: encodeLatinTextToDigits enforces fixed 00-39 codebook and rejects Persian/unsupported chars explicitly', () => {
+  assert.equal(CH6_LATIN_CODEBOOK.length, 40);
+  const noEnc = encodeLatinTextToDigits('no');
+  assert.equal(noEnc.isValid, true);
+  assert.equal(noEnc.normalizedText, 'NO');
+  assert.equal(noEnc.digitString, '1415');
+  assert.equal(noEnc.digitLength, 4);
+
+  const sentenceEnc = encodeLatinTextToDigits('We are, one?');
+  assert.equal(sentenceEnc.isValid, true);
+  assert.equal(sentenceEnc.digitString, '230500011805380015140539');
+  assert.equal(sentenceEnc.digitLength, 24);
+
+  // Explicit rejection of Persian text without silently stripping letters
+  const persianEnc = encodeLatinTextToDigits('سلام');
+  assert.equal(persianEnc.isValid, false);
+  assert.equal(persianEnc.hasPersianOrArabic, true);
+  assert.ok(persianEnc.error?.includes('فارسی'));
+
+  // Explicit rejection of unsupported symbols
+  const symEnc = encodeLatinTextToDigits('HI!');
+  assert.equal(symEnc.isValid, false);
+  assert.deepEqual(symEnc.unsupportedChars, ['!']);
+});
+
+test('Phase 5: sentence words vs continuous sentence and conversation order checks against real 100k Pi digits', () => {
+  const sentCmp = compareSentenceWordsVsWhole(PI_DECIMAL_DIGITS, 'WE ARE ONE', 100_000);
+  assert.equal(sentCmp.sentenceEncoding.isValid, true);
+  assert.equal(sentCmp.allWordsFoundIndividually, true);
+  assert.equal(sentCmp.wordResults[0].search.firstPosition1Based, 2_467);
+  assert.equal(sentCmp.wordResults[1].search.firstPosition1Based, 47_823);
+  assert.equal(sentCmp.wordResults[2].search.firstPosition1Based, 53_239);
+  assert.equal(sentCmp.wholeSearch?.found, false);
+
+  const conv1 = inspectConversationInPi(
+    PI_DECIMAL_DIGITS,
+    CH6_CONVERSATION_PRESETS[0].turns,
+    100_000
+  );
+  assert.equal(conv1.allTurnsFoundIndividually, true);
+  assert.equal(conv1.individualHitsInOrder, false); // OK (393) appears before HI (3008)
+  assert.equal(conv1.joinedDialogue, 'HI. OK. GO');
+  assert.equal(conv1.joinedSearch?.found, false);
+
+  const conv2 = inspectConversationInPi(
+    PI_DECIMAL_DIGITS,
+    CH6_CONVERSATION_PRESETS[1].turns,
+    100_000
+  );
+  assert.equal(conv2.allTurnsFoundIndividually, true);
+  assert.equal(conv2.individualHitsInOrder, true); // NO (1), WHY (825), WIN (76308)
+  assert.equal(conv2.joinedSearch?.found, false);
+});
+
+test('Phase 5: book-scale estimator and 6 final statements enforce scientific limits', () => {
+  const shortEst = estimateBookScaleMetrics(500, 100_000);
+  assert.equal(shortEst.encodedDigits, 6_000);
+  assert.equal(shortEst.exceedsLocalDataset, false);
+
+  const bookEst = estimateBookScaleMetrics(50_000, 100_000);
+  assert.equal(bookEst.estimatedCharacters, 300_000);
+  assert.equal(bookEst.encodedDigits, 600_000);
+  assert.equal(bookEst.exceedsLocalDataset, true);
+
+  assert.equal(CH6_FINAL_STATEMENTS.length, 6);
+  assert.deepEqual(
+    CH6_FINAL_STATEMENTS.map((s) => s.isTrue),
+    [false, false, true, false, true, true]
+  );
+});
+
 

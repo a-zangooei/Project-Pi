@@ -982,3 +982,423 @@ export const CH5_KNOWLEDGE_STATEMENTS: readonly Ch5KnowledgeStatement[] = [
   },
 ];
 
+/* -------------------------------------------------------------------------- */
+/* Chapter 6 (Phase 5) — Transparent Text Encoding, Scale & Meaning           */
+/* -------------------------------------------------------------------------- */
+
+export interface CodebookEntry {
+  readonly char: string;
+  readonly displayChar: string;
+  readonly code: string;
+  readonly group: 'space' | 'letter' | 'digit' | 'punctuation';
+}
+
+const CH6_CODEBOOK_BUILD: CodebookEntry[] = [
+  { char: ' ', displayChar: 'فاصله (Space)', code: '00', group: 'space' },
+];
+
+for (let i = 0; i < 26; i++) {
+  const ch = String.fromCharCode(65 + i);
+  CH6_CODEBOOK_BUILD.push({
+    char: ch,
+    displayChar: ch,
+    code: String(i + 1).padStart(2, '0'),
+    group: 'letter',
+  });
+}
+
+for (let i = 0; i <= 9; i++) {
+  const ch = String(i);
+  CH6_CODEBOOK_BUILD.push({
+    char: ch,
+    displayChar: ch,
+    code: String(27 + i).padStart(2, '0'),
+    group: 'digit',
+  });
+}
+
+CH6_CODEBOOK_BUILD.push(
+  { char: '.', displayChar: '. (نقطه)', code: '37', group: 'punctuation' },
+  { char: ',', displayChar: ', (ویرگول)', code: '38', group: 'punctuation' },
+  { char: '?', displayChar: '? (علامت سؤال)', code: '39', group: 'punctuation' }
+);
+
+export const CH6_LATIN_CODEBOOK: readonly CodebookEntry[] = CH6_CODEBOOK_BUILD;
+
+const CH6_CODEBOOK_MAP = new Map<string, string>(
+  CH6_LATIN_CODEBOOK.map((entry) => [entry.char, entry.code])
+);
+
+const PERSIAN_OR_ARABIC_REGEX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+export interface TextEncodingToken {
+  readonly char: string;
+  readonly displayChar: string;
+  readonly code: string;
+}
+
+export interface TextEncodingResult {
+  readonly rawInput: string;
+  readonly normalizedText: string;
+  readonly isValid: boolean;
+  readonly error?: string;
+  readonly hasPersianOrArabic: boolean;
+  readonly unsupportedChars: readonly string[];
+  readonly tokens: readonly TextEncodingToken[];
+  readonly digitString: string;
+  readonly digitLength: number;
+}
+
+/**
+ * Fixed, deterministic 2-digit Latin codebook (00..39):
+ * - ' ' -> 00
+ * - 'A'..'Z' (case-insensitive) -> 01..26
+ * - '0'..'9' -> 27..36
+ * - '.' -> 37, ',' -> 38, '?' -> 39
+ *
+ * Explicitly rejects Persian/Arabic letters and any unsupported symbol rather
+ * than silently dropping characters or switching encodings.
+ */
+export function encodeLatinTextToDigits(
+  rawInput: string,
+  maxChars = 80
+): TextEncodingResult {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return {
+      rawInput,
+      normalizedText: '',
+      isValid: false,
+      error: 'اول یک کلمه یا عبارت کوتاه با حروف انگلیسی (A–Z) بنویس.',
+      hasPersianOrArabic: false,
+      unsupportedChars: [],
+      tokens: [],
+      digitString: '',
+      digitLength: 0,
+    };
+  }
+
+  const normalizedText = trimmed.toUpperCase();
+  if (normalizedText.length > maxChars) {
+    return {
+      rawInput,
+      normalizedText,
+      isValid: false,
+      error: `برای بررسی شفاف در این آزمایش، طول متن نباید بیشتر از ${formatFaNumber(maxChars)} نویسه باشد.`,
+      hasPersianOrArabic: PERSIAN_OR_ARABIC_REGEX.test(normalizedText),
+      unsupportedChars: [],
+      tokens: [],
+      digitString: '',
+      digitLength: 0,
+    };
+  }
+
+  const unsupported: string[] = [];
+  const unsupportedSet = new Set<string>();
+  let hasPersianOrArabic = false;
+  const tokens: TextEncodingToken[] = [];
+  let digitString = '';
+
+  for (const ch of normalizedText) {
+    const code = CH6_CODEBOOK_MAP.get(ch);
+    if (!code) {
+      if (PERSIAN_OR_ARABIC_REGEX.test(ch)) {
+        hasPersianOrArabic = true;
+      }
+      if (!unsupportedSet.has(ch)) {
+        unsupportedSet.add(ch);
+        unsupported.push(ch);
+      }
+      continue;
+    }
+    tokens.push({
+      char: ch,
+      displayChar: ch === ' ' ? '␣' : ch,
+      code,
+    });
+    digitString += code;
+  }
+
+  if (unsupported.length > 0) {
+    const sampleChars = unsupported.slice(0, 4).join(' ');
+    const error = hasPersianOrArabic
+      ? `این جدول ثابت فقط از حروف انگلیسی (A–Z)، فاصله، رقم‌های انگلیسی (0–9) و نشانه‌های . , ? پشتیبانی می‌کند و برای حروف یا ارقام فارسی/عربی (${sampleChars}) طراحی نشده است.`
+      : `نویسهٔ پشتیبانی‌نشده (${sampleChars}) در متن وجود دارد. فقط حروف انگلیسی (A–Z)، فاصله، 0–9 و . , ? مجازند.`;
+
+    return {
+      rawInput,
+      normalizedText,
+      isValid: false,
+      error,
+      hasPersianOrArabic,
+      unsupportedChars: unsupported,
+      tokens: [],
+      digitString: '',
+      digitLength: 0,
+    };
+  }
+
+  return {
+    rawInput,
+    normalizedText,
+    isValid: true,
+    hasPersianOrArabic: false,
+    unsupportedChars: [],
+    tokens,
+    digitString,
+    digitLength: digitString.length,
+  };
+}
+
+export interface Ch6WordSearchEntry {
+  readonly word: string;
+  readonly encoding: TextEncodingResult;
+  readonly search: PiScopedSearchResult;
+}
+
+export interface SentenceVsWordsComparison {
+  readonly sentenceEncoding: TextEncodingResult;
+  readonly wholeSearch: PiScopedSearchResult | null;
+  readonly wordResults: readonly Ch6WordSearchEntry[];
+  readonly allWordsFoundIndividually: boolean;
+  readonly anyWordFound: boolean;
+}
+
+/**
+ * Compares searching each individual word of a short Latin sentence vs.
+ * searching the full continuously encoded sentence (including 00 spaces).
+ */
+export function compareSentenceWordsVsWhole(
+  piDigits: string,
+  rawSentence: string,
+  scope: number
+): SentenceVsWordsComparison {
+  const sentenceEncoding = encodeLatinTextToDigits(rawSentence, 64);
+  if (!sentenceEncoding.isValid) {
+    return {
+      sentenceEncoding,
+      wholeSearch: null,
+      wordResults: [],
+      allWordsFoundIndividually: false,
+      anyWordFound: false,
+    };
+  }
+
+  const wholeSearch = searchPiWithinScope(piDigits, sentenceEncoding.digitString, scope);
+  const rawWords = sentenceEncoding.normalizedText
+    .split(/\s+/)
+    .map((w) => w.replace(/^[.,?]+|[.,?]+$/g, ''))
+    .filter((w) => w.length > 0);
+
+  const wordResults: Ch6WordSearchEntry[] = rawWords.map((word) => {
+    const encoding = encodeLatinTextToDigits(word, 32);
+    const search = searchPiWithinScope(piDigits, encoding.digitString, scope);
+    return { word, encoding, search };
+  });
+
+  const allWordsFoundIndividually =
+    wordResults.length > 0 && wordResults.every((entry) => entry.search.found);
+  const anyWordFound = wordResults.some((entry) => entry.search.found);
+
+  return {
+    sentenceEncoding,
+    wholeSearch,
+    wordResults,
+    allWordsFoundIndividually,
+    anyWordFound,
+  };
+}
+
+export interface ConversationTurnInput {
+  readonly speaker: string;
+  readonly text: string;
+}
+
+export interface ConversationTurnSearchResult {
+  readonly speaker: string;
+  readonly text: string;
+  readonly encoding: TextEncodingResult;
+  readonly search: PiScopedSearchResult;
+}
+
+export interface ConversationSearchComparison {
+  readonly turns: readonly ConversationTurnSearchResult[];
+  readonly joinedDialogue: string;
+  readonly joinedEncoding: TextEncodingResult;
+  readonly joinedSearch: PiScopedSearchResult | null;
+  readonly allTurnsFoundIndividually: boolean;
+  readonly individualHitsInOrder: boolean;
+}
+
+export interface Ch6ConversationPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly turns: readonly ConversationTurnInput[];
+}
+
+export const CH6_CONVERSATION_PRESETS: readonly Ch6ConversationPreset[] = [
+  {
+    id: 'hi-ok-go',
+    label: 'گفت‌وگوی کوتاه ۱: سلام و حرکت',
+    turns: [
+      { speaker: 'نفر اول', text: 'HI' },
+      { speaker: 'نفر دوم', text: 'OK' },
+      { speaker: 'نفر اول', text: 'GO' },
+    ],
+  },
+  {
+    id: 'no-why-win',
+    label: 'گفت‌وگوی کوتاه ۲: پرسش و پاسخ',
+    turns: [
+      { speaker: 'نفر اول', text: 'NO' },
+      { speaker: 'نفر دوم', text: 'WHY' },
+      { speaker: 'نفر اول', text: 'WIN' },
+    ],
+  },
+];
+
+/**
+ * Searches each conversation turn individually vs. the full dialogue joined
+ * deterministically with ". " turn separators into one contiguous string.
+ */
+export function inspectConversationInPi(
+  piDigits: string,
+  turns: readonly ConversationTurnInput[],
+  scope: number
+): ConversationSearchComparison {
+  const turnResults: ConversationTurnSearchResult[] = turns.map((turn) => {
+    const encoding = encodeLatinTextToDigits(turn.text, 24);
+    const search = encoding.isValid
+      ? searchPiWithinScope(piDigits, encoding.digitString, scope)
+      : searchPiWithinScope(piDigits, '', scope);
+    return {
+      speaker: turn.speaker,
+      text: turn.text,
+      encoding,
+      search,
+    };
+  });
+
+  const joinedDialogue = turns.map((t) => t.text.trim()).join('. ');
+  const joinedEncoding = encodeLatinTextToDigits(joinedDialogue, 80);
+  const joinedSearch = joinedEncoding.isValid
+    ? searchPiWithinScope(piDigits, joinedEncoding.digitString, scope)
+    : null;
+
+  const allTurnsFoundIndividually =
+    turnResults.length > 0 && turnResults.every((t) => t.search.found);
+
+  let individualHitsInOrder = allTurnsFoundIndividually;
+  if (allTurnsFoundIndividually) {
+    for (let i = 1; i < turnResults.length; i++) {
+      const prevPos = turnResults[i - 1].search.firstPosition1Based ?? 0;
+      const curPos = turnResults[i].search.firstPosition1Based ?? 0;
+      if (curPos <= prevPos) {
+        individualHitsInOrder = false;
+        break;
+      }
+    }
+  }
+
+  return {
+    turns: turnResults,
+    joinedDialogue,
+    joinedEncoding,
+    joinedSearch,
+    allTurnsFoundIndividually,
+    individualHitsInOrder,
+  };
+}
+
+export interface BookScaleEstimate {
+  readonly wordCount: number;
+  readonly estimatedCharacters: number;
+  readonly encodedDigits: number;
+  readonly availablePiDigits: number;
+  readonly exceedsLocalDataset: boolean;
+  readonly expectedWaitDigitsLog10: number;
+  readonly cannotSearchReason: string;
+}
+
+/**
+ * Computes exact encoding-length growth and local search feasibility for a
+ * text of `wordCount` words using the fixed 2-digit codebook (~6 chars/word).
+ */
+export function estimateBookScaleMetrics(
+  wordCount: number,
+  availablePiDigits = 100_000
+): BookScaleEstimate {
+  const safeWords = Math.max(1, Math.min(200_000, Math.floor(wordCount)));
+  const estimatedCharacters = safeWords * 6;
+  const encodedDigits = estimatedCharacters * 2;
+  const safeAvailable = Math.max(1, Math.floor(availablePiDigits));
+  const exceedsLocalDataset = encodedDigits > safeAvailable;
+
+  const cannotSearchReason = exceedsLocalDataset
+    ? `فقط کد عددی این متن ${formatFaNumber(encodedDigits)} رقم است؛ یعنی از کل ${formatFaNumber(safeAvailable)} رقمِ محلیِ ما بزرگ‌تر است و اصلاً در این داده جا نمی‌شود.`
+    : `با اینکه ${formatFaNumber(encodedDigits)} رقم در حافظه جا می‌شود، احتمال ظاهر شدن اتفاقی آن در ${formatFaNumber(safeAvailable)} رقم اول تقریباً برابر با ۱ تقسیم بر ۱۰ به توان ${formatFaNumber(encodedDigits)} است.`;
+
+  return {
+    wordCount: safeWords,
+    estimatedCharacters,
+    encodedDigits,
+    availablePiDigits: safeAvailable,
+    exceedsLocalDataset,
+    expectedWaitDigitsLog10: encodedDigits,
+    cannotSearchReason,
+  };
+}
+
+export interface Ch6FinalStatement {
+  readonly id: string;
+  readonly statement: string;
+  readonly isTrue: boolean;
+  readonly explanation: string;
+}
+
+export const CH6_FINAL_STATEMENTS: readonly Ch6FinalStatement[] = [
+  {
+    id: 'every-word-is-intentional',
+    statement: 'هر کلمه‌ای که در ارقام π پیدا شود، حتماً پیامی عمدی است.',
+    isTrue: false,
+    explanation:
+      'نادرست است — وجود یک رشته در ارقام π فقط نشان می‌دهد آن ترکیب عددی طبق تعریف عدد π آنجا رخ داده است، نه اینکه کسی پیام عمدی گذاشته باشد.',
+  },
+  {
+    id: 'separate-words-equal-sentence',
+    statement: 'پیدا کردن چند کلمه جداگانه به معنای پیدا کردن جمله کامل است.',
+    isTrue: false,
+    explanation:
+      'نادرست است — برای وجود یک جمله کامل، کل رشتهٔ عددی تبدیل‌شده (با ترتیب و فاصله‌ها) باید به‌صورت پیوسته و پشت‌سرهم پیدا شود.',
+  },
+  {
+    id: 'finite-text-fixed-encoding',
+    statement: 'یک متن محدود را می‌توان با یک روش مشخص به رشته عددی تبدیل کرد.',
+    isTrue: true,
+    explanation:
+      'درست است — هر متن محدود با یک جدول کدگذاری ثابت (مثل کد دو‌رقمی ۰ تا ۳۹) به یک رشتهٔ عددی محدود و مشخص تبدیل می‌شود.',
+  },
+  {
+    id: 'finite-miss-proves-global-absence',
+    statement: 'پیدا نشدن یک متن در محدوده بررسی‌شده، نبودن آن در تمام ارقام π را ثابت می‌کند.',
+    isTrue: false,
+    explanation:
+      'نادرست است — بررسی یک پیشوند محدود (مثل ۱۰۰٬۰۰۰ رقم) فقط دربارهٔ همان محدوده خبر می‌دهد و دربارهٔ ادامهٔ بی‌پایان π حکمی نمی‌دهد.',
+  },
+  {
+    id: 'if-normal-all-finite-appear',
+    statement: 'اگر π نرمال باشد، همه رشته‌های محدود ارقام در آن ظاهر می‌شوند.',
+    isTrue: true,
+    explanation:
+      'درست است — طبق تعریف، یک عدد نرمال در مبنای ۱۰ هر رشتهٔ محدودِ ارقام را (با فراوانی یکسان در درازمدت) در خود دارد.',
+  },
+  {
+    id: 'pi-normality-unproven',
+    statement: 'نرمال بودن π در مبنای ۱۰ اثبات نشده است.',
+    isTrue: true,
+    explanation:
+      'درست است — با وجود شواهد آماری فراوان در پیشوندهای محاسبه‌شده، هنوز هیچ اثبات ریاضی قطعی برای نرمال بودن π وجود ندارد.',
+  },
+];
+
+

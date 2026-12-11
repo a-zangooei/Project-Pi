@@ -119,7 +119,7 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 29);
+  assert.equal(defaultSceneRegistry.scenes.length, 32);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
@@ -142,7 +142,7 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch6-meaning').map((s) => s.id).join(','),
-    'ch6-meaning-familiar,ch6-meaning-multiple,ch6-meaning-factory,ch6-meaning-message,ch6-meaning-finale'
+    'ch6-hidden-number,ch6-hidden-encoding,ch6-hidden-word,ch6-hidden-sentence,ch6-hidden-conversation,ch6-hidden-book,ch6-hidden-meaning,ch6-hidden-wrap'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(2)?.id,
@@ -166,13 +166,14 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(7)?.id,
-    'ch6-meaning-familiar'
+    'ch6-hidden-number'
   );
   assert.equal(defaultSceneRegistry.isValidSceneId('ch3-wait-rare-ladder'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch4-hidden-prob-one'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-revisit'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-unknown-wrap'), true);
-  assert.equal(defaultSceneRegistry.isValidSceneId('ch6-meaning-finale'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch6-hidden-number'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch6-hidden-wrap'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('does-not-exist'), false);
 
   assert.throws(() =>
@@ -391,7 +392,7 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   // Legacy single-scene & previous v3 IDs for Chapters 5 & 6 map cleanly to redesigned scenes
   const legacyCh56Storage = createMemoryStorage({
     pi_lab_progress_v3: JSON.stringify({
-      completedSceneIds: ['ch5-pi-main', 'ch5-pi-choose', 'ch5-pi-limits'],
+      completedSceneIds: ['ch5-pi-main', 'ch5-pi-choose', 'ch5-pi-limits', 'ch6-meaning-finale'],
       completedChapterIds: ['ch5-pi'],
       lastVisitedSceneId: 'ch6-meaning-main',
       lastUpdatedAt: 999,
@@ -399,11 +400,12 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   });
   const migratedCh56 = loadPersistedProgress(legacyCh56Storage);
   assert.ok(migratedCh56);
-  assert.equal(migratedCh56.lastVisitedSceneId, 'ch6-meaning-familiar');
+  assert.equal(migratedCh56.lastVisitedSceneId, 'ch6-hidden-number');
   assert.deepEqual(migratedCh56.completedSceneIds, [
     'ch5-pi-revisit',
     'ch5-pi-all-numbers',
     'ch5-pi-unknown-wrap',
+    'ch6-hidden-wrap',
   ]);
 });
 
@@ -595,7 +597,7 @@ test('Chapters 3 and 4: full 4+4 scene progression, backward traversal, completi
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 });
 
-test('Chapters 5 and 6: full 6+5 scene progression, backward traversal, completion, and isolated reset', () => {
+test('Chapters 5 and 6: full 6+8 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
     { initialSceneId: 'ch4-hidden-prob-one' },
     defaultSceneRegistry
@@ -609,11 +611,14 @@ test('Chapters 5 and 6: full 6+5 scene progression, backward traversal, completi
     'ch5-pi-normality-question',
     'ch5-pi-visual-compare',
     'ch5-pi-unknown-wrap',
-    'ch6-meaning-familiar',
-    'ch6-meaning-multiple',
-    'ch6-meaning-factory',
-    'ch6-meaning-message',
-    'ch6-meaning-finale',
+    'ch6-hidden-number',
+    'ch6-hidden-encoding',
+    'ch6-hidden-word',
+    'ch6-hidden-sentence',
+    'ch6-hidden-conversation',
+    'ch6-hidden-book',
+    'ch6-hidden-meaning',
+    'ch6-hidden-wrap',
   ];
 
   for (const id of forwardPath) {
@@ -623,7 +628,7 @@ test('Chapters 5 and 6: full 6+5 scene progression, backward traversal, completi
 
   // Clamped safely at the final scene
   const pastEnd = transitionToNextScene(state, defaultSceneRegistry);
-  assert.equal(pastEnd.navigation.currentSceneId, 'ch6-meaning-finale');
+  assert.equal(pastEnd.navigation.currentSceneId, 'ch6-hidden-wrap');
 
   // Backward traversal back across Ch6 -> Ch5 -> Ch4 boundary
   for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch4-hidden-prob-one']) {
@@ -640,20 +645,20 @@ test('Chapters 5 and 6: full 6+5 scene progression, backward traversal, completi
   state = markSceneCompleted(state, ch5Ids[5], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
 
-  // Partial vs full completion for ch6-meaning (5 scenes)
+  // Partial vs full completion for ch6-meaning (8 scenes)
   const ch6Ids = forwardPath.slice(6);
-  for (const id of ch6Ids.slice(0, 4)) {
+  for (const id of ch6Ids.slice(0, 7)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), false);
   }
-  state = markSceneCompleted(state, ch6Ids[4], defaultSceneRegistry);
+  state = markSceneCompleted(state, ch6Ids[7], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), true);
 
   // Restarting a Chapter 6 scene clears only its temporary state and preserves completion
   state = setIsolatedSceneState(state, 'ch5-pi-all-numbers', { expectation: 'surprised' }, defaultSceneRegistry);
-  state = setIsolatedSceneState(state, 'ch6-meaning-factory', { streamLength: 5000 }, defaultSceneRegistry);
-  state = restartScene(state, 'ch6-meaning-factory', defaultSceneRegistry);
-  assert.equal(state.sceneStates['ch6-meaning-factory'], undefined);
+  state = setIsolatedSceneState(state, 'ch6-hidden-book', { wordCount: 10_000 }, defaultSceneRegistry);
+  state = restartScene(state, 'ch6-hidden-book', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch6-hidden-book'], undefined);
   assert.deepEqual(state.sceneStates['ch5-pi-all-numbers'], { expectation: 'surprised' });
   assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
   assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), true);
@@ -724,7 +729,10 @@ test('Legacy bookmarked scene URLs resolve cleanly and hydrate allow-listed pres
   assert.equal(resolveSceneId('ch5-pi-main'), 'ch5-pi-revisit');
   assert.equal(resolveSceneId('ch5-pi-choose'), 'ch5-pi-all-numbers');
   assert.equal(resolveSceneId('ch5-pi-limits'), 'ch5-pi-unknown-wrap');
-  assert.equal(resolveSceneId('ch6-meaning-main'), 'ch6-meaning-familiar');
+  assert.equal(resolveSceneId('ch6-meaning-main'), 'ch6-hidden-number');
+  assert.equal(resolveSceneId('ch6-meaning-familiar'), 'ch6-hidden-number');
+  assert.equal(resolveSceneId('ch6-meaning-message'), 'ch6-hidden-meaning');
+  assert.equal(resolveSceneId('ch6-meaning-finale'), 'ch6-hidden-wrap');
   assert.equal(resolveSceneId('non-existent'), undefined);
 
   const storage = createMemoryStorage();
