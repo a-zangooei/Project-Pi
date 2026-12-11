@@ -29,7 +29,7 @@ interface Ch0SceneState {
 }
 
 const STREAM_WINDOW_WIDTH = 20;
-const STREAM_TICK_MS = 420;
+const STREAM_TICK_MS = 140;
 const STREAM_BUFFER_STEP = 400;
 
 const INTUITION_OPTIONS: readonly ChoiceOption<IntuitionChoice>[] = [
