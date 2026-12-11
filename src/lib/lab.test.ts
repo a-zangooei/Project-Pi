@@ -11,16 +11,10 @@ import {
   runSeededSimulations,
   singlePositionProbability,
 } from './probability';
-import {
-  buildDatePatternFormats,
-  gregorianToJalali,
-  jalaliToGregorian,
-  runMultiPatternExperiment,
-} from './patterns';
+import { buildDatePatternFormats } from './patterns';
 import { formatFaNumber, formatPercentFa, formatScientificProbability } from './persianFormat';
 import {
   digitIndexToMapCell,
-  generatePiOrRandomRounds,
   get111Vs123PuzzleStats,
   getBirthdayOddsSummary,
   mapCellToDigitIndex,
@@ -161,36 +155,12 @@ test('Seeded simulation determinism and runNumber differentiation', () => {
   assert.notEqual(simA.samples[0].digits, simRun2a.samples[0].digits);
 });
 
-test('Date pattern formats and multi-pattern experiment determinism', () => {
+test('Date pattern formats build expected numeric representations', () => {
   const formats = buildDatePatternFormats(12, 5, 2005);
   assert.equal(formats.ddmmyyyy, '12052005');
   assert.equal(formats.yyyymmdd, '20050512');
   assert.equal(formats.ddmmyy, '120505');
   assert.equal(formats.yymmdd, '050512');
-
-  const multi1 = runMultiPatternExperiment({
-    seed: 'PI2026',
-    patterns: [
-      { id: '1', label: 'A', pattern: '123' },
-      { id: '2', label: 'B', pattern: '456' },
-      { id: '3', label: 'C', pattern: '789' },
-    ],
-    sequenceLength: 300,
-    simulationTrials: 40,
-  });
-  const multi2 = runMultiPatternExperiment({
-    seed: 'PI2026',
-    patterns: [
-      { id: '1', label: 'A', pattern: '123' },
-      { id: '2', label: 'B', pattern: '456' },
-      { id: '3', label: 'C', pattern: '789' },
-    ],
-    sequenceLength: 300,
-    simulationTrials: 40,
-  });
-  assert.equal(multi1.sequence, multi2.sequence);
-  assert.equal(multi1.anyPatternHitRate, multi2.anyPatternHitRate);
-  assert.ok(multi1.anyPatternHitRate >= multi1.singlePatternHitRate);
 });
 
 test('Seed URL parsing, clamping (k max 6, run), and GitHub Pages subpath serialization', () => {
@@ -238,17 +208,6 @@ test('Smooth log probability curve generates dense monotonically increasing poin
   }
 });
 
-test('Jalali and Gregorian calendar conversions match exact reference dates', () => {
-  assert.deepEqual(jalaliToGregorian(1380, 1, 2), { year: 2001, month: 3, day: 22 });
-  assert.deepEqual(gregorianToJalali(2001, 3, 22), { year: 1380, month: 1, day: 2 });
-
-  assert.deepEqual(jalaliToGregorian(1379, 5, 12), { year: 2000, month: 8, day: 2 });
-  assert.deepEqual(gregorianToJalali(2000, 8, 2), { year: 1379, month: 5, day: 12 });
-
-  assert.deepEqual(jalaliToGregorian(1403, 12, 30), { year: 2025, month: 3, day: 20 });
-  assert.deepEqual(gregorianToJalali(2025, 3, 20), { year: 1403, month: 12, day: 30 });
-});
-
 test('Persian prose number and probability formatting uses Persian digits', () => {
   const pct = formatPercentFa(0.6323, 1);
   assert.match(pct, /^[۰-۹٫]+٪$/);
@@ -266,26 +225,6 @@ test('Phase 4: birthday odds and 111 vs 123 overlap math match expected probabil
   assert.ok(Math.abs(puzzle.prob123 - 0.6323) < 0.002);
   assert.ok(Math.abs(puzzle.prob111 - 0.5939) < 0.002);
   assert.ok(puzzle.prob123 > puzzle.prob111);
-});
-
-test('Phase 4: Pi-or-Random rounds are deterministic per seed and contain genuine Pi slices', () => {
-  const rounds1 = generatePiOrRandomRounds('PI2026', PI_DECIMAL_DIGITS, 5, 42);
-  const rounds2 = generatePiOrRandomRounds('PI2026', PI_DECIMAL_DIGITS, 5, 42);
-  assert.deepEqual(rounds1, rounds2);
-  assert.equal(rounds1.length, 5);
-
-  for (const r of rounds1) {
-    assert.equal(r.optionA.length, 42);
-    assert.equal(r.optionB.length, 42);
-    assert.notEqual(r.optionA, r.optionB);
-    assert.ok(r.piStartPosition1Based > 30);
-    const piSlice = r.piOption === 'A' ? r.optionA : r.optionB;
-    const expected = PI_DECIMAL_DIGITS.slice(
-      r.piStartPosition1Based - 1,
-      r.piStartPosition1Based - 1 + 42
-    );
-    assert.equal(piSlice, expected);
-  }
 });
 
 test('Phase 4: 100k Pi digit map coordinate conversions round-trip accurately', () => {

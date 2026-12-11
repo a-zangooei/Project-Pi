@@ -14,10 +14,11 @@
  */
 
 import { createPrng } from './prng';
+import { formatFaNumber } from './persianFormat';
 import {
   findAllMatchIndices,
   normalizeDigitInput,
-  searchPiDigits,
+  validateDigitQuery,
   type PiSearchResult,
 } from './piSearch';
 import type { NamedPattern } from './patterns';
@@ -108,7 +109,7 @@ export function getNextPiSearchScope(
 }
 
 /**
- * Runs a genuine substring search restricted strictly to `piDigits.slice(0, scope)`.
+ * Runs a single-pass genuine substring search restricted strictly to `piDigits.slice(0, scope)`.
  */
 export function searchPiWithinScope(
   piDigits: string,
@@ -118,18 +119,141 @@ export function searchPiWithinScope(
 ): PiScopedSearchResult {
   const totalAvailableDigits = piDigits.length;
   const safeScope = clampPiSearchScope(scope, totalAvailableDigits);
+  const hasMoreLocalData = safeScope < totalAvailableDigits;
+  const nextLargerScope = getNextPiSearchScope(safeScope, totalAvailableDigits);
+  const validation = validateDigitQuery(rawQuery);
+
+  if (!validation.isValid) {
+    return {
+      query: validation.query,
+      isValid: false,
+      validationError: validation.error,
+      searchedDigitsCount: safeScope,
+      found: false,
+      firstPosition1Based: null,
+      firstIndex0Based: null,
+      totalOccurrences: 0,
+      sampleMatchIndices0Based: [],
+      context: null,
+      scope: safeScope,
+      totalAvailableDigits,
+      hasMoreLocalData,
+      nextLargerScope,
+      allMatchIndices: [],
+    };
+  }
+
+  const query = validation.query;
   const scopedSlice = piDigits.slice(0, safeScope);
-  const base = searchPiDigits(scopedSlice, rawQuery, contextPadding);
-  const allMatchIndices =
-    base.isValid && base.found ? findAllMatchIndices(scopedSlice, base.query) : [];
+  const allMatchIndices = findAllMatchIndices(scopedSlice, query);
+
+  if (allMatchIndices.length === 0) {
+    return {
+      query,
+      isValid: true,
+      searchedDigitsCount: safeScope,
+      found: false,
+      firstPosition1Based: null,
+      firstIndex0Based: null,
+      totalOccurrences: 0,
+      sampleMatchIndices0Based: [],
+      context: null,
+      scope: safeScope,
+      totalAvailableDigits,
+      hasMoreLocalData,
+      nextLargerScope,
+      allMatchIndices: [],
+    };
+  }
+
+  const firstIdx = allMatchIndices[0];
+  const ctxStart = Math.max(0, firstIdx - contextPadding);
+  const ctxEnd = Math.min(safeScope, firstIdx + query.length + contextPadding);
 
   return {
-    ...base,
+    query,
+    isValid: true,
+    searchedDigitsCount: safeScope,
+    found: true,
+    firstPosition1Based: firstIdx + 1,
+    firstIndex0Based: firstIdx,
+    totalOccurrences: allMatchIndices.length,
+    sampleMatchIndices0Based: allMatchIndices.slice(0, 50),
+    context: {
+      prefixEllipsis: ctxStart > 0,
+      suffixEllipsis: ctxEnd < safeScope,
+      before: scopedSlice.slice(ctxStart, firstIdx),
+      match: scopedSlice.slice(firstIdx, firstIdx + query.length),
+      after: scopedSlice.slice(firstIdx + query.length, ctxEnd),
+      startPosition1Based: ctxStart + 1,
+    },
     scope: safeScope,
     totalAvailableDigits,
-    hasMoreLocalData: safeScope < totalAvailableDigits,
-    nextLargerScope: getNextPiSearchScope(safeScope, totalAvailableDigits),
+    hasMoreLocalData,
+    nextLargerScope,
     allMatchIndices,
+  };
+}
+
+export type PiSearchOutcomeTone = 'correct' | 'discovery' | 'caution';
+
+export interface PiSearchOutcomeCopy {
+  readonly tone: PiSearchOutcomeTone;
+  readonly scopeCaption: string;
+  readonly headline: string;
+  readonly detail: string;
+  readonly honestyNote: string;
+}
+
+/**
+ * Produces simple, warm, scientifically honest Persian descriptions for any
+ * scoped Pi search result. Always cites the exact finite prefix examined and
+ * never claims a missing sequence "does not exist" anywhere in Pi.
+ */
+export function describePiSearchOutcome(result: PiScopedSearchResult): PiSearchOutcomeCopy {
+  const scopeFa = formatFaNumber(result.scope);
+  const totalFa = formatFaNumber(result.totalAvailableDigits);
+  const scopeCaption = `محدوده بررسی: ${scopeFa} رقمِ اول از ${totalFa} رقم محلیِ عدد π`;
+
+  if (!result.isValid) {
+    return {
+      tone: 'caution',
+      scopeCaption,
+      headline: 'این عدد را نمی‌شود جست‌وجو کرد',
+      detail: result.validationError ?? 'فقط رقم‌های ۰ تا ۹ را وارد کن.',
+      honestyNote: `جست‌وجو فقط روی ${scopeFa} رقمِ اول و کاملاً روی دستگاه خودت انجام می‌شود.`,
+    };
+  }
+
+  if (result.found && result.firstPosition1Based !== null) {
+    const posFa = formatFaNumber(result.firstPosition1Based);
+    const countFa = formatFaNumber(result.totalOccurrences);
+    const countPhrase =
+      result.totalOccurrences === 1
+        ? 'یک‌بار دیده شد.'
+        : `در مجموع ${countFa} بار دیده شد.`;
+
+    return {
+      tone: 'correct',
+      scopeCaption,
+      headline: `پیدایش کردیم! اولین‌بار در جایگاه ${posFa} بعد از ممیز`,
+      detail: `در همین ${scopeFa} رقمِ اولِ عدد π، این الگو ${countPhrase}`,
+      honestyNote:
+        'پیدا شدن یک عدد در این بخش نشان می‌دهد واقعاً همین‌جا آمده است؛ اما به‌تنهایی ثابت نمی‌کند پیام پنهانی در کار است یا همه‌چیز حتماً در π پیدا می‌شود.',
+    };
+  }
+
+  const nextStepNote =
+    result.hasMoreLocalData && result.nextLargerScope !== null
+      ? `می‌توانی جست‌وجو را تا ${formatFaNumber(result.nextLargerScope)} رقمِ اول گسترش بدهی یا یک رقم از انتهای الگو کم کنی.`
+      : `هر ${totalFa} رقمِ ذخیره شده در اینجا بررسی شد و درباره رقم‌های بعدی هیچ حدسی نمی‌زنیم. می‌توانی با کوتاه‌تر کردن الگو دوباره امتحان کنی.`;
+
+  return {
+    tone: 'discovery',
+    scopeCaption,
+    headline: `در ${scopeFa} رقمِ اول پیدایش نکردیم`,
+    detail: `در این ${scopeFa} رقمِ اولِ عدد π چنین دنباله‌ای نبود؛ اما رقم‌های π تمام نمی‌شوند، پس از این آزمایش نمی‌توان گفت اصلاً وجود ندارد.`,
+    honestyNote: nextStepNote,
   };
 }
 

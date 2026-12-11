@@ -10,7 +10,7 @@ import {
 import { formatFaNumber } from '../../../lib/persianFormat';
 import { NarrativePrompt } from '../../stage/NarrativeBlock';
 import { DiscoveryHighlight, SceneContinue } from '../../stage/InteractionPrimitives';
-import { CenteredDigitRibbon } from './CenteredDigitRibbon';
+import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
 
 interface Ch5MissingState {
   overrideQuery: string | null;

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 import { PI_DECIMAL_DIGITS, PI_DIGITS_COUNT } from '../data/piDigits';
 import { generateDeterministicDigitStreamPrefix } from './infinityLab';
+import { searchPiDigits } from './piSearch';
 import {
   buildCh6MultipleSearchCandidates,
+  describePiSearchOutcome,
   generateSeededPiCandidate,
   getNextPiSearchScope,
   getPiMatchContextSlice,
@@ -197,4 +199,45 @@ test('scanRecognizablePatterns verifies every discovered match against the sourc
   const emptyScan = scanRecognizablePatterns(stream, []);
   assert.equal(emptyScan.totalMatches, 0);
   assert.equal(emptyScan.matches.length, 0);
+});
+
+test('Single-pass searchPiWithinScope matches searchPiDigits contract and caps sample indices at 50', () => {
+  const scoped = searchPiWithinScope(PI_DECIMAL_DIGITS, '14', 10_000, 8);
+  const direct = searchPiDigits(PI_DECIMAL_DIGITS.slice(0, 10_000), '14', 8);
+
+  assert.equal(scoped.found, direct.found);
+  assert.equal(scoped.firstPosition1Based, direct.firstPosition1Based);
+  assert.equal(scoped.totalOccurrences, direct.totalOccurrences);
+  assert.equal(scoped.allMatchIndices.length, scoped.totalOccurrences);
+  assert.equal(scoped.sampleMatchIndices0Based.length, 50);
+  assert.deepEqual(scoped.sampleMatchIndices0Based, direct.sampleMatchIndices0Based);
+  assert.deepEqual(scoped.context, direct.context);
+});
+
+test('describePiSearchOutcome always cites finite examined scope and avoids false non-existence claims', () => {
+  const found = searchPiWithinScope(PI_DECIMAL_DIGITS, '800102', 50_000);
+  const foundCopy = describePiSearchOutcome(found);
+  assert.equal(foundCopy.tone, 'correct');
+  assert.ok(foundCopy.scopeCaption.includes('۵۰٬۰۰۰'));
+  assert.ok(foundCopy.headline.includes('۲۸٬۱۸۰'));
+  assert.ok(foundCopy.detail.includes('۵۰٬۰۰۰'));
+
+  const partialMiss = searchPiWithinScope(PI_DECIMAL_DIGITS, '800102', 25_000);
+  const partialMissCopy = describePiSearchOutcome(partialMiss);
+  assert.equal(partialMissCopy.tone, 'discovery');
+  assert.ok(partialMissCopy.headline.includes('۲۵٬۰۰۰'));
+  assert.ok(partialMissCopy.detail.includes('نمی‌توان گفت اصلاً وجود ندارد'));
+  assert.ok(partialMissCopy.honestyNote.includes('۵۰٬۰۰۰'));
+
+  const fullMiss = searchPiWithinScope(PI_DECIMAL_DIGITS, '777777', 100_000);
+  const fullMissCopy = describePiSearchOutcome(fullMiss);
+  assert.equal(fullMissCopy.tone, 'discovery');
+  assert.ok(fullMissCopy.headline.includes('۱۰۰٬۰۰۰'));
+  assert.ok(fullMissCopy.detail.includes('نمی‌توان گفت اصلاً وجود ندارد'));
+  assert.ok(fullMissCopy.honestyNote.includes('حدسی نمی‌زنیم'));
+
+  const invalid = searchPiWithinScope(PI_DECIMAL_DIGITS, '12ab', 100_000);
+  const invalidCopy = describePiSearchOutcome(invalid);
+  assert.equal(invalidCopy.tone, 'caution');
+  assert.ok(invalidCopy.detail.includes('۰ تا ۹'));
 });

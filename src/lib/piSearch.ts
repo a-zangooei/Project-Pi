@@ -4,6 +4,7 @@
  * Searches only inside the bundled verified decimal expansion of Pi.
  * Never fabricates positions or falls back to random digits.
  */
+import { formatFaNumber } from './persianFormat';
 
 export interface PiSearchResult {
   query: string;
@@ -63,21 +64,21 @@ export function validateDigitQuery(raw: string, maxLength = 24): {
     return {
       query: '',
       isValid: false,
-      error: 'لطفاً حداقل یک رقم بین 0 تا 9 وارد کنید.',
+      error: 'اول حداقل یک رقم بین ۰ تا ۹ بنویس.',
     };
   }
   if (!/^[0-9]+$/.test(query)) {
     return {
       query,
       isValid: false,
-      error: 'الگو باید فقط شامل ارقام انگلیسی یا فارسی (0 تا 9) باشد.',
+      error: 'اینجا فقط می‌توانی رقم‌های فارسی یا انگلیسی (۰ تا ۹) بنویسی.',
     };
   }
   if (query.length > maxLength) {
     return {
       query,
       isValid: false,
-      error: `طول الگو نباید بیشتر از ${maxLength} رقم باشد.`,
+      error: `طول الگو نباید بیشتر از ${formatFaNumber(maxLength)} رقم باشد.`,
     };
   }
   return { query, isValid: true };

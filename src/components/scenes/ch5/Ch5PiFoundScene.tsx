@@ -22,7 +22,7 @@ import {
 } from '../../stage/InteractionPrimitives';
 import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
 import { PiDigitMapCanvas } from '../../PiDigitMapCanvas';
-import { CenteredDigitRibbon } from './CenteredDigitRibbon';
+import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
 
 type ExpectationChoice = 'expected' | 'surprised' | 'unsure';
 type ContextPaddingMode = 12 | 36 | 100;

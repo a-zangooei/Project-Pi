@@ -54,13 +54,13 @@ export const ResultSummary: React.FC<ResultSummaryProps> = ({
 }) => <div className={`type-result ${className}`.trim()}>{children}</div>;
 
 interface OptionalDeepDiveProps {
-  label: string;
+  label?: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
 }
 
 export const OptionalDeepDive: React.FC<OptionalDeepDiveProps> = ({
-  label,
+  label = 'بیشتر بدانیم',
   children,
   defaultOpen = false,
 }) => {

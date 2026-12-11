@@ -1,7 +1,7 @@
 import React from 'react';
-import { getStreamWindowSlice } from '../../../lib/infinityLab';
+import { getStreamWindowSlice } from '../../lib/infinityLab';
 
-interface CenteredDigitRibbonProps {
+export interface CenteredDigitRibbonProps {
   /** Source digit string (0-indexed) */
   digits: string;
   /** 0-based start index of the highlighted span, or null when only previewing */

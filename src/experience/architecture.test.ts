@@ -42,6 +42,11 @@ import {
   savePersistedSeed,
   type StorageAdapter,
 } from './persistence';
+import {
+  computeStoryStepVisibility,
+  getInitialStoryBeat,
+  STORY_BEAT,
+} from './storyFlow';
 import type { ChapterDefinition, SceneMetadata } from './types';
 
 function createMemoryStorage(initial: Record<string, string> = {}): StorageAdapter {
@@ -748,6 +753,90 @@ test('sanitizeStreamPattern normalizes Persian and Arabic-Indic numerals and enf
   assert.equal(sanitizeStreamPattern('۱۲۳۴۵۶۷۸', 6), '123456');
   assert.equal(sanitizeStreamPattern('٠١٢-٣٤٥', 6), '012345');
   assert.equal(sanitizeStreamPattern('abc777xyz', 6), '777');
+});
+
+test('Phase 1 storyFlow computes progressive step visibility with and without predictions', () => {
+  assert.equal(getInitialStoryBeat(true), STORY_BEAT.PREDICT);
+  assert.equal(getInitialStoryBeat(false), STORY_BEAT.EXPERIMENT);
+
+  // With prediction: starts on predict, hiding experiment/result/discovery/continue
+  const b0 = computeStoryStepVisibility(0, { hasPrediction: true, hasDeepDive: true });
+  assert.equal(b0.question, true);
+  assert.equal(b0.predict, true);
+  assert.equal(b0.experiment, false);
+  assert.equal(b0.result, false);
+  assert.equal(b0.discovery, false);
+  assert.equal(b0.deepDive, false);
+  assert.equal(b0.continueAction, false);
+  assert.equal(b0.currentStep, 'predict');
+
+  // After predicting -> experiment opens while result/discovery remain gated
+  const b1 = computeStoryStepVisibility(STORY_BEAT.EXPERIMENT, {
+    hasPrediction: true,
+    hasDeepDive: true,
+  });
+  assert.equal(b1.experiment, true);
+  assert.equal(b1.result, false);
+  assert.equal(b1.discovery, false);
+  assert.equal(b1.continueAction, false);
+  assert.equal(b1.currentStep, 'experiment');
+
+  // Result revealed -> discovery still hidden until triggered
+  const b2 = computeStoryStepVisibility(STORY_BEAT.RESULT, {
+    hasPrediction: true,
+    hasDeepDive: true,
+  });
+  assert.equal(b2.result, true);
+  assert.equal(b2.discovery, false);
+  assert.equal(b2.continueAction, false);
+  assert.equal(b2.currentStep, 'result');
+
+  // Discovery revealed -> deepDive and continue open together by default
+  const b3 = computeStoryStepVisibility(STORY_BEAT.DISCOVERY, {
+    hasPrediction: true,
+    hasDeepDive: true,
+  });
+  assert.equal(b3.discovery, true);
+  assert.equal(b3.deepDive, true);
+  assert.equal(b3.continueAction, true);
+  assert.equal(b3.currentStep, 'discovery');
+
+  // Without prediction: negative or zero beats clamp safely straight to experiment
+  const noPred = computeStoryStepVisibility(-3, {
+    hasPrediction: false,
+    hasResult: false,
+    hasDiscovery: true,
+  });
+  assert.equal(noPred.beat, STORY_BEAT.EXPERIMENT);
+  assert.equal(noPred.predict, false);
+  assert.equal(noPred.experiment, true);
+  assert.equal(noPred.discovery, false);
+
+  // Without a separate result slot, discovery advances right after the experiment beat
+  const noResultDiscovery = computeStoryStepVisibility(STORY_BEAT.RESULT, {
+    hasPrediction: false,
+    hasResult: false,
+    hasDiscovery: true,
+  });
+  assert.equal(noResultDiscovery.result, false);
+  assert.equal(noResultDiscovery.discovery, true);
+  assert.equal(noResultDiscovery.continueAction, true);
+
+  // Explicit separate continue beat waits until STORY_BEAT.CONTINUE
+  const gatedContinue = computeStoryStepVisibility(STORY_BEAT.DISCOVERY, {
+    hasPrediction: true,
+    revealContinueWithDiscovery: false,
+  });
+  assert.equal(gatedContinue.discovery, true);
+  assert.equal(gatedContinue.continueAction, false);
+
+  const unlockedContinue = computeStoryStepVisibility(99, {
+    hasPrediction: true,
+    revealContinueWithDiscovery: false,
+  });
+  assert.equal(unlockedContinue.beat, STORY_BEAT.CONTINUE);
+  assert.equal(unlockedContinue.continueAction, true);
+  assert.equal(unlockedContinue.currentStep, 'continue');
 });
 
 

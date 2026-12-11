@@ -448,14 +448,35 @@ export const SceneContinue: React.FC<SceneContinueProps> = ({
 interface SceneSplitLayoutProps {
   narrative: React.ReactNode;
   visual: React.ReactNode;
+  proportion?: 'balanced' | 'visual-wide';
+  visualFirstOnMobile?: boolean;
 }
 
 export const SceneSplitLayout: React.FC<SceneSplitLayoutProps> = ({
   narrative,
   visual,
-}) => (
-  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-    <div className="lg:col-span-6 space-y-5">{narrative}</div>
-    <div className="lg:col-span-6">{visual}</div>
-  </div>
-);
+  proportion = 'balanced',
+  visualFirstOnMobile = false,
+}) => {
+  const narrativeCol = proportion === 'visual-wide' ? 'lg:col-span-5' : 'lg:col-span-6';
+  const visualCol = proportion === 'visual-wide' ? 'lg:col-span-7' : 'lg:col-span-6';
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <div
+        className={`${narrativeCol} space-y-5 ${
+          visualFirstOnMobile ? 'order-2 lg:order-2' : ''
+        }`.trim()}
+      >
+        {narrative}
+      </div>
+      <div
+        className={`${visualCol} ${
+          visualFirstOnMobile ? 'order-1 lg:order-1' : ''
+        }`.trim()}
+      >
+        {visual}
+      </div>
+    </div>
+  );
+};

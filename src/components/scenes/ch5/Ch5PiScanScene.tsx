@@ -11,7 +11,7 @@ import { formatFaNumber } from '../../../lib/persianFormat';
 import { NarrativePrompt } from '../../stage/NarrativeBlock';
 import { DiscoveryHighlight, SceneContinue } from '../../stage/InteractionPrimitives';
 import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
-import { CenteredDigitRibbon } from './CenteredDigitRibbon';
+import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
 
 interface Ch5ScanState {
   completedForKey: string | null;

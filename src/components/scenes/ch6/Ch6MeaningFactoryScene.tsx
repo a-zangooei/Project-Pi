@@ -10,7 +10,7 @@ import {
 import { formatFaNumber } from '../../../lib/persianFormat';
 import { NarrativePrompt } from '../../stage/NarrativeBlock';
 import { SceneContinue } from '../../stage/InteractionPrimitives';
-import { CenteredDigitRibbon } from '../ch5/CenteredDigitRibbon';
+import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
 
 interface Ch6FactoryState {
   enabledCategories: RecognizableCategoryId[];

@@ -1,14 +1,5 @@
-import { createPrng } from './prng';
 import { exactPatternProbability, approximateOccurrenceProbability } from './probability';
 import { PI_DIGITS_COUNT } from '../data/piDigits';
-
-export interface PiOrRandomRound {
-  roundIndex: number;
-  optionA: string;
-  optionB: string;
-  piOption: 'A' | 'B';
-  piStartPosition1Based: number;
-}
 
 export interface OverlapPuzzleStats {
   sequenceLength: number;
@@ -51,41 +42,6 @@ export function get111Vs123PuzzleStats(sequenceLength = 1000): OverlapPuzzleStat
     singlePositionProb: 1 / 1000,
     expectedMatches: Math.max(0, sequenceLength - k + 1) / 1000,
   };
-}
-
-/**
- * Generates deterministic "Pi or Random?" rounds bound to the lab seed.
- * Avoids the famous first 30 digits (14159265...) so rounds cannot be guessed by memory alone.
- */
-export function generatePiOrRandomRounds(
-  seed: string,
-  piDigits: string,
-  roundCount = 5,
-  sliceLength = 42
-): PiOrRandomRound[] {
-  const rng = createPrng(seed, `pi-or-random-v1:n=${roundCount}:len=${sliceLength}`);
-  const minStart = Math.min(30, Math.max(0, piDigits.length - sliceLength));
-  const maxStartExclusive = Math.max(minStart + 1, piDigits.length - sliceLength + 1);
-  const span = maxStartExclusive - minStart;
-
-  const rounds: PiOrRandomRound[] = [];
-  for (let i = 0; i < roundCount; i++) {
-    const startIdx = minStart + rng.nextInt(span);
-    const piSlice = piDigits.slice(startIdx, startIdx + sliceLength);
-    let randomSlice = rng.nextDigits(sliceLength);
-    if (randomSlice === piSlice) {
-      randomSlice = `${(Number(piSlice[0]) + 1) % 10}${piSlice.slice(1)}`;
-    }
-    const piFirst = rng.nextInt(2) === 0;
-    rounds.push({
-      roundIndex: i + 1,
-      optionA: piFirst ? piSlice : randomSlice,
-      optionB: piFirst ? randomSlice : piSlice,
-      piOption: piFirst ? 'A' : 'B',
-      piStartPosition1Based: startIdx + 1,
-    });
-  }
-  return rounds;
 }
 
 /**
