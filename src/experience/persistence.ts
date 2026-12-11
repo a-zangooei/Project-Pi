@@ -39,8 +39,8 @@ export function getBrowserStorage(): StorageAdapter | null {
 }
 
 const LEGACY_SCENE_ID_MAP: Record<string, SceneId> = {
-  'ch1-coin-main': 'ch1-coin-prediction',
-  'ch2-digits-main': 'ch2-digits-windows',
+  'ch1-coin-main': 'ch1-endless-sequence',
+  'ch2-digits-main': 'ch2-dice-rolls',
   'ch3-infinity-main': 'ch3-inf-challenge',
   'ch4-infinite-random-main': 'ch4-stream-intro',
   'ch5-pi-main': 'ch5-pi-choose',

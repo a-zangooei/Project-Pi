@@ -277,12 +277,12 @@ const Ch0OpeningScene: React.FC<SceneComponentProps<Ch0SceneState>> = ({
 
       {/* Beat 4: Single Contextual Continuation */}
       <SceneContinue
-        label={sceneMeta.continueLabel ?? 'شروع با یک سکه معمولی'}
+        label={sceneMeta.continueLabel ?? 'شروع با یک دنبالهٔ بی‌پایان'}
         variant={intuition ? 'primary' : 'subtle'}
         promptText={
           <span>
             برای فهمیدن جوابِ واقعی، اول از یک{' '}
-            <strong className="text-sky-300">سکه معمولی</strong> شروع می‌کنیم.
+            <strong className="text-sky-300">دنبالهٔ بی‌پایانِ ساده</strong> شروع می‌کنیم.
           </span>
         }
         onContinue={handleContinue}

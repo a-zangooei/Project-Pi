@@ -82,8 +82,8 @@ const JOURNEY_RECAP_LINKS: readonly {
   label: string;
   sceneId: SceneId;
 }[] = [
-  { stepFa: '۲', label: 'اتفاق نادر و سکه', sceneId: 'ch1-coin-prediction' },
-  { stepFa: '۳', label: 'تکرار و پنجره‌ها', sceneId: 'ch2-digits-windows' },
+  { stepFa: '۲', label: 'آیا بی‌نهایت یعنی همه‌چیز؟', sceneId: 'ch1-endless-sequence' },
+  { stepFa: '۳', label: 'چه چیزی الگو می‌سازد؟', sceneId: 'ch2-dice-rolls' },
   { stepFa: '۴', label: 'مرز بی‌نهایت', sceneId: 'ch3-inf-challenge' },
   { stepFa: '۵', label: 'دنباله تصادفی', sceneId: 'ch4-stream-intro' },
   { stepFa: '۶', label: 'بررسی عدد π', sceneId: 'ch5-pi-choose' },

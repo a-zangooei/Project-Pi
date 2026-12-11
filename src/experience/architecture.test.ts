@@ -116,14 +116,14 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 27);
+  assert.equal(defaultSceneRegistry.scenes.length, 30);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
-    'ch1-coin-prediction,ch1-coin-experiment,ch1-coin-scale'
+    'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch2-digits').map((s) => s.id).join(','),
-    'ch2-digits-windows,ch2-digits-scale,ch2-digits-overlap'
+    'ch2-dice-rolls,ch2-binary-search,ch2-longer-sequence,ch2-always-appear,ch2-chapter-wrap'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch3-infinity').map((s) => s.id).join(','),
@@ -143,11 +143,11 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(2)?.id,
-    'ch1-coin-prediction'
+    'ch1-endless-sequence'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(3)?.id,
-    'ch2-digits-windows'
+    'ch2-dice-rolls'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(4)?.id,
@@ -303,12 +303,13 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
     {
       completedSceneIds: [
         'ch0-opening-main',
-        'ch1-coin-prediction',
-        'ch1-coin-experiment',
-        'ch1-coin-scale',
+        'ch1-endless-sequence',
+        'ch1-compare-patterns',
+        'ch1-discover-difference',
+        'ch1-chapter-wrap',
       ],
       completedChapterIds: ['ch0-opening', 'ch1-coin'],
-      lastVisitedSceneId: 'ch2-digits-scale',
+      lastVisitedSceneId: 'ch2-longer-sequence',
       lastUpdatedAt: 123456,
     },
     storage
@@ -316,21 +317,22 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
 
   const loaded = loadPersistedProgress(storage);
   assert.ok(loaded);
-  assert.equal(loaded.lastVisitedSceneId, 'ch2-digits-scale');
+  assert.equal(loaded.lastVisitedSceneId, 'ch2-longer-sequence');
   assert.deepEqual(loaded.completedSceneIds, [
     'ch0-opening-main',
-    'ch1-coin-prediction',
-    'ch1-coin-experiment',
-    'ch1-coin-scale',
+    'ch1-endless-sequence',
+    'ch1-compare-patterns',
+    'ch1-discover-difference',
+    'ch1-chapter-wrap',
   ]);
 
   // Without URL params, hydrates from saved session and flags resumedFromSavedProgress
   const resumed = hydrateInitialExperienceState('', storage);
   assert.equal(resumed.resumedFromSavedProgress, true);
-  assert.equal(resumed.state.navigation.currentSceneId, 'ch2-digits-scale');
+  assert.equal(resumed.state.navigation.currentSceneId, 'ch2-longer-sequence');
   assert.equal(resumed.state.experiment.seed, 'SEED-99');
 
-  // Legacy single-scene v3 IDs map cleanly to Phase 4 entry scenes
+  // Legacy single-scene v3 IDs map cleanly to current entry scenes
   const legacySceneStorage = createMemoryStorage({
     pi_lab_progress_v3: JSON.stringify({
       completedSceneIds: ['ch0-opening-main', 'ch1-coin-main'],
@@ -341,10 +343,10 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   });
   const migratedScene = loadPersistedProgress(legacySceneStorage);
   assert.ok(migratedScene);
-  assert.equal(migratedScene.lastVisitedSceneId, 'ch2-digits-windows');
+  assert.equal(migratedScene.lastVisitedSceneId, 'ch2-dice-rolls');
   assert.deepEqual(migratedScene.completedSceneIds, [
     'ch0-opening-main',
-    'ch1-coin-prediction',
+    'ch1-endless-sequence',
   ]);
 
   // With explicit URL params, URL takes precedence over saved location/seed while keeping completed progress
@@ -457,18 +459,21 @@ test('Scene metadata supports Phase 2 presentation modes and contextual labels',
   assert.equal(splitScene?.backLabel, 'بازگشت');
 });
 
-test('Phase 4: Chapters 1 and 2 multi-scene flow, completion, state isolation, and reset', () => {
+test('Phase 2: Chapters 1 (4 scenes) and 2 (5 scenes) flow, completion, state isolation, and reset', () => {
   let state = createInitialEngineState(undefined, defaultSceneRegistry);
   assert.equal(state.navigation.currentSceneId, 'ch0-opening-main');
 
-  // Ch0 -> Ch1 Scene 1 -> Scene 2 -> Scene 3 -> Ch2 Scene 1 -> Scene 2 -> Scene 3 -> Ch3
+  // Ch0 -> Ch1 (4 scenes) -> Ch2 (5 scenes) -> Ch3 entry
   const expectedSequence = [
-    'ch1-coin-prediction',
-    'ch1-coin-experiment',
-    'ch1-coin-scale',
-    'ch2-digits-windows',
-    'ch2-digits-scale',
-    'ch2-digits-overlap',
+    'ch1-endless-sequence',
+    'ch1-compare-patterns',
+    'ch1-discover-difference',
+    'ch1-chapter-wrap',
+    'ch2-dice-rolls',
+    'ch2-binary-search',
+    'ch2-longer-sequence',
+    'ch2-always-appear',
+    'ch2-chapter-wrap',
     'ch3-inf-challenge',
   ];
 
@@ -479,41 +484,42 @@ test('Phase 4: Chapters 1 and 2 multi-scene flow, completion, state isolation, a
 
   // Backward transition from Ch3 lands on Ch2 final scene
   state = transitionToPrevScene(state, defaultSceneRegistry);
-  assert.equal(state.navigation.currentSceneId, 'ch2-digits-overlap');
+  assert.equal(state.navigation.currentSceneId, 'ch2-chapter-wrap');
 
-  // Completing partial Chapter 1 scenes does NOT complete ch1-coin until all 3 are done
-  state = markSceneCompleted(state, 'ch1-coin-prediction', defaultSceneRegistry);
-  state = markSceneCompleted(state, 'ch1-coin-experiment', defaultSceneRegistry);
+  // Completing partial Chapter 1 scenes does NOT complete ch1-coin until all 4 are done
+  state = markSceneCompleted(state, 'ch1-endless-sequence', defaultSceneRegistry);
+  state = markSceneCompleted(state, 'ch1-compare-patterns', defaultSceneRegistry);
+  state = markSceneCompleted(state, 'ch1-discover-difference', defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), false);
 
-  state = markSceneCompleted(state, 'ch1-coin-scale', defaultSceneRegistry);
+  state = markSceneCompleted(state, 'ch1-chapter-wrap', defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), true);
 
   // Restarting a Chapter 2 scene preserves Chapter 1 completion and other scene states
   state = setIsolatedSceneState(
     state,
-    'ch2-digits-windows',
-    { scannerPos: 8, tapeRun: 2 },
+    'ch2-dice-rolls',
+    { totalRolls: 11, runNumber: 2 },
     defaultSceneRegistry
   );
   state = setIsolatedSceneState(
     state,
-    'ch2-digits-overlap',
-    { choice: '123', demoStep: 3 },
+    'ch2-chapter-wrap',
+    { selected: 'random' },
     defaultSceneRegistry
   );
-  state = restartScene(state, 'ch2-digits-overlap', defaultSceneRegistry);
-  assert.equal(state.sceneStates['ch2-digits-overlap'], undefined);
-  assert.deepEqual(state.sceneStates['ch2-digits-windows'], {
-    scannerPos: 8,
-    tapeRun: 2,
+  state = restartScene(state, 'ch2-chapter-wrap', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch2-chapter-wrap'], undefined);
+  assert.deepEqual(state.sceneStates['ch2-dice-rolls'], {
+    totalRolls: 11,
+    runNumber: 2,
   });
   assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), true);
 });
 
 test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
-    { initialSceneId: 'ch2-digits-overlap' },
+    { initialSceneId: 'ch2-chapter-wrap' },
     defaultSceneRegistry
   );
 
@@ -537,7 +543,7 @@ test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completi
   }
 
   // Backward transition across Ch5 -> Ch4 -> Ch3 boundary
-  for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch2-digits-overlap']) {
+  for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch2-chapter-wrap']) {
     state = transitionToPrevScene(state, defaultSceneRegistry);
     assert.equal(state.navigation.currentSceneId, id);
   }
@@ -731,7 +737,7 @@ test('Persisted progress deduplicates repeated chapter IDs across v3 and v2 stor
     pi_lab_progress_v3: JSON.stringify({
       completedSceneIds: ['ch0-opening-main', 'ch0-opening-main'],
       completedChapterIds: ['ch0-opening', 'ch0-opening', 'ch1-coin'],
-      lastVisitedSceneId: 'ch1-coin-prediction',
+      lastVisitedSceneId: 'ch1-endless-sequence',
       lastUpdatedAt: 1000,
     }),
   });
