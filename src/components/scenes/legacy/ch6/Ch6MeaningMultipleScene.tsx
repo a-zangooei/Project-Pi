@@ -1,18 +1,18 @@
 import React, { useMemo } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   buildCh6MultipleSearchCandidates,
   runPairedMultiPatternSimulation,
-} from '../../../lib/investigationLab';
-import { formatFaNumber, formatPercentFa } from '../../../lib/persianFormat';
-import { NarrativePrompt } from '../../stage/NarrativeBlock';
+} from '../../../../lib/investigationLab';
+import { formatFaNumber, formatPercentFa } from '../../../../lib/persianFormat';
+import { NarrativePrompt } from '../../../stage/NarrativeBlock';
 import {
   DiscoveryHighlight,
   SceneContinue,
   VisualComparison,
-} from '../../stage/InteractionPrimitives';
-import { DigitHighlighter } from '../../DigitHighlighter';
+} from '../../../stage/InteractionPrimitives';
+import { DigitHighlighter } from '../../../DigitHighlighter';
 
 interface Ch6MultipleState {
   selectedIds: string[];

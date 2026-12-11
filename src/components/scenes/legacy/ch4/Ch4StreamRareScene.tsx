@@ -1,27 +1,27 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { CheckCircle2, Hourglass, Pause, Play, RotateCcw } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   DEFAULT_RARE_STREAM_PATTERN,
   generateDeterministicDigitStreamPrefix,
   getStreamWindowSlice,
   inspectStreamForPattern,
   sanitizeStreamPattern,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   InstructionHint,
   NarrativeText,
   ScenePrompt,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 const CH4_RARE_STREAM_NAME = 'ch4-stream-rare-v1';
 const MAX_RARE_LENGTH = 60_000;

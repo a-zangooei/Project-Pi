@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { Home, RotateCcw, Search } from 'lucide-react';
-import { useExperience } from '../../../experience/ExperienceContext';
-import type { SceneComponentProps, SceneId } from '../../../experience/types';
+import { useExperience } from '../../../../experience/ExperienceContext';
+import type { SceneComponentProps, SceneId } from '../../../../experience/types';
 import {
   NarrativePrompt,
   OptionalDeepDive,
   ScenePrompt,
-} from '../../stage/NarrativeBlock';
+} from '../../../stage/NarrativeBlock';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/InteractionPrimitives';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 
 type FinaleVerdict = 'measured' | 'proof-leap' | 'intent-leap' | 'dismiss-all';
 

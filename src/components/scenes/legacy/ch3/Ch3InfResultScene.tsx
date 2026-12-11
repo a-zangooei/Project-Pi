@@ -1,22 +1,22 @@
 import React, { useMemo } from 'react';
 import { Check, X } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { buildIndependentTrialsCurve } from '../../../lib/coinToss';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { buildIndependentTrialsCurve } from '../../../../lib/coinToss';
 import {
   computeIndependentTrialMetrics,
   formatStrictNonZeroMissFa,
   formatStrictSubCertainHitFa,
   getInfinityEventPreset,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   InstructionHint,
   NarrativeText,
   OptionalDeepDive,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
-import { SceneContinue } from '../../stage/InteractionPrimitives';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
+import { SceneContinue } from '../../../stage/InteractionPrimitives';
 
 interface Ch3ResultState {
   selectedTrials: number | null;

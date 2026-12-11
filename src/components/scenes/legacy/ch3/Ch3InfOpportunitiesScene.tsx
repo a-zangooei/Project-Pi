@@ -1,22 +1,22 @@
 import React, { useMemo, useRef } from 'react';
 import { Plus, RotateCcw, Star } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   generateIndependentAttemptOutcomes,
   getInfinityEventPreset,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   InstructionHint,
   NarrativeText,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   DiscoveryHighlight,
   RepeatActionButton,
   SceneContinue,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 interface Ch3OpportunitiesState {
   attemptCount: number;

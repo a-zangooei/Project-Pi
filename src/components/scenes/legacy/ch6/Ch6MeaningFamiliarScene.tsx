@@ -1,14 +1,14 @@
 import React from 'react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { normalizeDigitInput } from '../../../lib/piSearch';
-import { NarrativePrompt, ScenePrompt } from '../../stage/NarrativeBlock';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { normalizeDigitInput } from '../../../../lib/piSearch';
+import { NarrativePrompt, ScenePrompt } from '../../../stage/NarrativeBlock';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/InteractionPrimitives';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 
 type SurpriseReaction = 'very' | 'somewhat' | 'not-at-all';
 

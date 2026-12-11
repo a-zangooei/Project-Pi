@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { generateDeterministicDigitStreamPrefix } from '../../../lib/infinityLab';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { generateDeterministicDigitStreamPrefix } from '../../../../lib/infinityLab';
 import {
   RECOGNIZABLE_CATEGORIES,
   scanRecognizablePatterns,
   type RecognizableCategoryId,
-} from '../../../lib/investigationLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
-import { NarrativePrompt } from '../../stage/NarrativeBlock';
-import { SceneContinue } from '../../stage/InteractionPrimitives';
-import { CenteredDigitRibbon } from '../../stage/CenteredDigitRibbon';
+} from '../../../../lib/investigationLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
+import { NarrativePrompt } from '../../../stage/NarrativeBlock';
+import { SceneContinue } from '../../../stage/InteractionPrimitives';
+import { CenteredDigitRibbon } from '../../../stage/CenteredDigitRibbon';
 
 interface Ch6FactoryState {
   enabledCategories: RecognizableCategoryId[];

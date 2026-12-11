@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 
 const HORIZON_STEPS = ['۱', '۱۰', '۱٬۰۰۰', '۱٬۰۰۰٬۰۰۰', '۱٬۰۰۰٬۰۰۰٬۰۰۰'];
 

@@ -134,6 +134,7 @@ const KNOWLEDGE_TABS: readonly {
 ];
 
 const Ch5PiLimitsScene: React.FC<SceneComponentProps<Ch5LimitsState>> = ({
+  sceneMeta,
   sceneState,
   setSceneState,
   markCompleted,
@@ -302,7 +303,7 @@ const Ch5PiLimitsScene: React.FC<SceneComponentProps<Ch5LimitsState>> = ({
       </OptionalDeepDive>
 
       <SceneContinue
-        label="ورود به فصل آخر: الگو در برابر معنا"
+        label={sceneMeta.continueLabel ?? 'جستجوی آزاد در ۱۰۰٬۰۰۰ رقم π'}
         onContinue={() => {
           markCompleted();
           goNext();

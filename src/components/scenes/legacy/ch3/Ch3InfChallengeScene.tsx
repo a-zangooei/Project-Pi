@@ -1,26 +1,26 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   computeIndependentTrialMetrics,
   getInfinityEventPreset,
   INFINITY_EVENTS,
   type InfinityEventId,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   InstructionHint,
   NarrativeText,
   ScenePrompt,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 type GuessId = 'few' | 'around-fifty' | 'equals-denom';
 

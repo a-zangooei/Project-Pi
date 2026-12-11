@@ -1,16 +1,16 @@
 import React, { useMemo } from 'react';
 import { Check, Square } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { generateDeterministicDigitStreamPrefix } from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
-import { NarrativePrompt, ScenePrompt } from '../../stage/NarrativeBlock';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { generateDeterministicDigitStreamPrefix } from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
+import { NarrativePrompt, ScenePrompt } from '../../../stage/NarrativeBlock';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/InteractionPrimitives';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 
 type MessageGuess = 'yes' | 'no' | 'unsure';
 type LayerId = 'exists' | 'unusual' | 'meaningful' | 'intentional';

@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Search } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   DEFAULT_STREAM_TARGET_PATTERN,
   generateDeterministicDigitStreamPrefix,
   getStreamWindowSlice,
   inspectStreamForPattern,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   NarrativeText,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   DiscoveryHighlight,
   SceneContinue,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 import { CH4_MAIN_STREAM_NAME } from './Ch4StreamIntroScene';
 
 const QUICK_PATTERNS = ['777', '123', '42', '007', '2026'] as const;

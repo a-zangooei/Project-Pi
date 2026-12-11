@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pause, Play, Plus } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   DEFAULT_STREAM_TARGET_PATTERN,
   generateDeterministicDigitStreamPrefix,
   getStreamWindowSlice,
   inspectStreamForPattern,
   sanitizeStreamPattern,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   InstructionHint,
   NarrativeText,
   ScenePrompt,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
-import { SceneContinue } from '../../stage/InteractionPrimitives';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
+import { SceneContinue } from '../../../stage/InteractionPrimitives';
 
 export const CH4_MAIN_STREAM_NAME = 'ch4-stream-main-v1';
 

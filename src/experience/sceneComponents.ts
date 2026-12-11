@@ -31,6 +31,11 @@ const loaders: Record<SceneId, () => Promise<{ default: React.ComponentType<Scen
   'ch4-hidden-prob-one': () => import('../components/scenes/ch4/Ch4HiddenProbOneScene'),
   'ch5-pi-revisit': () => import('../components/scenes/ch5/Ch5PiRevisitScene'),
   'ch5-pi-vs-random': () => import('../components/scenes/ch5/Ch5PiVsRandomScene'),
+  'ch5-pi-choose': () => import('../components/scenes/ch5/Ch5PiChooseScene'),
+  'ch5-pi-scan': () => import('../components/scenes/ch5/Ch5PiScanScene'),
+  'ch5-pi-found': () => import('../components/scenes/ch5/Ch5PiFoundScene'),
+  'ch5-pi-missing': () => import('../components/scenes/ch5/Ch5PiMissingScene'),
+  'ch5-pi-limits': () => import('../components/scenes/ch5/Ch5PiLimitsScene'),
   'ch5-pi-all-numbers': () => import('../components/scenes/ch5/Ch5PiAllNumbersScene'),
   'ch5-pi-normality-question': () => import('../components/scenes/ch5/Ch5PiNormalityQuestionScene'),
   'ch5-pi-visual-compare': () => import('../components/scenes/ch5/Ch5PiVisualCompareScene'),
@@ -48,6 +53,10 @@ const loaders: Record<SceneId, () => Promise<{ default: React.ComponentType<Scen
   'lab-challenge': () => import('../components/scenes/lab/LabChallengeScene'),
   'lab-conclusion': () => import('../components/scenes/lab/LabConclusionScene'),
 };
+
+export function getRegisteredLoaderSceneIds(): SceneId[] {
+  return Object.keys(loaders);
+}
 
 const lazyCache = new Map<SceneId, SceneComponentRegistration>();
 

@@ -21,8 +21,12 @@ import {
   CHAPTER_DEFINITIONS,
   createSceneRegistry,
   defaultSceneRegistry,
+  SCENE_METADATA_LIST,
 } from './registry';
-import { getSceneComponentRegistration } from './sceneComponents';
+import {
+  getRegisteredLoaderSceneIds,
+  getSceneComponentRegistration,
+} from './sceneComponents';
 import {
   createInitialEngineState,
   markSceneCompleted,
@@ -119,7 +123,7 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 8);
-  assert.equal(defaultSceneRegistry.scenes.length, 36);
+  assert.equal(defaultSceneRegistry.scenes.length, 41);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
@@ -138,7 +142,7 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch5-pi').map((s) => s.id).join(','),
-    'ch5-pi-revisit,ch5-pi-vs-random,ch5-pi-all-numbers,ch5-pi-normality-question,ch5-pi-visual-compare,ch5-pi-unknown-wrap'
+    'ch5-pi-revisit,ch5-pi-vs-random,ch5-pi-choose,ch5-pi-scan,ch5-pi-found,ch5-pi-missing,ch5-pi-limits,ch5-pi-all-numbers,ch5-pi-normality-question,ch5-pi-visual-compare,ch5-pi-unknown-wrap'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch6-meaning').map((s) => s.id).join(','),
@@ -396,7 +400,7 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
     'ch3-wait-finite-limits',
   ]);
 
-  // Legacy single-scene & previous v3 IDs for Chapters 5 & 6 map cleanly to redesigned scenes
+  // Legacy single-scene & archived v3 IDs for Chapters 5 & 6 resolve cleanly
   const legacyCh56Storage = createMemoryStorage({
     pi_lab_progress_v3: JSON.stringify({
       completedSceneIds: ['ch5-pi-main', 'ch5-pi-choose', 'ch5-pi-limits', 'ch6-meaning-finale'],
@@ -410,8 +414,8 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   assert.equal(migratedCh56.lastVisitedSceneId, 'ch6-hidden-number');
   assert.deepEqual(migratedCh56.completedSceneIds, [
     'ch5-pi-revisit',
-    'ch5-pi-all-numbers',
-    'ch5-pi-unknown-wrap',
+    'ch5-pi-choose',
+    'ch5-pi-limits',
     'ch6-hidden-wrap',
   ]);
 });
@@ -604,7 +608,7 @@ test('Chapters 3 and 4: full 4+4 scene progression, backward traversal, completi
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 });
 
-test('Chapters 5 and 6: full 6+8 scene progression, backward traversal, completion, and isolated reset', () => {
+test('Chapters 5 and 6: full 11+8 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
     { initialSceneId: 'ch4-hidden-prob-one' },
     defaultSceneRegistry
@@ -614,6 +618,11 @@ test('Chapters 5 and 6: full 6+8 scene progression, backward traversal, completi
   const forwardPath = [
     'ch5-pi-revisit',
     'ch5-pi-vs-random',
+    'ch5-pi-choose',
+    'ch5-pi-scan',
+    'ch5-pi-found',
+    'ch5-pi-missing',
+    'ch5-pi-limits',
     'ch5-pi-all-numbers',
     'ch5-pi-normality-question',
     'ch5-pi-visual-compare',
@@ -653,17 +662,17 @@ test('Chapters 5 and 6: full 6+8 scene progression, backward traversal, completi
     assert.equal(state.navigation.currentSceneId, id);
   }
 
-  // Partial vs full completion for ch5-pi (6 scenes)
-  const ch5Ids = forwardPath.slice(0, 6);
-  for (const id of ch5Ids.slice(0, 5)) {
+  // Partial vs full completion for ch5-pi (11 scenes)
+  const ch5Ids = forwardPath.slice(0, 11);
+  for (const id of ch5Ids.slice(0, 10)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), false);
   }
-  state = markSceneCompleted(state, ch5Ids[5], defaultSceneRegistry);
+  state = markSceneCompleted(state, ch5Ids[10], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
 
   // Partial vs full completion for ch6-meaning (8 scenes)
-  const ch6Ids = forwardPath.slice(6);
+  const ch6Ids = forwardPath.slice(11);
   for (const id of ch6Ids.slice(0, 7)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch6-meaning'), false);
@@ -744,8 +753,13 @@ test('Privacy-safe URL presets, numeric clamping, and rejection of custom person
 
 test('Legacy bookmarked scene URLs resolve cleanly and hydrate allow-listed presets', () => {
   assert.equal(resolveSceneId('ch5-pi-main'), 'ch5-pi-revisit');
-  assert.equal(resolveSceneId('ch5-pi-choose'), 'ch5-pi-all-numbers');
-  assert.equal(resolveSceneId('ch5-pi-limits'), 'ch5-pi-unknown-wrap');
+  assert.equal(resolveSceneId('ch5-pi-choose'), 'ch5-pi-choose');
+  assert.equal(resolveSceneId('ch5-pi-scan'), 'ch5-pi-scan');
+  assert.equal(resolveSceneId('ch5-pi-found'), 'ch5-pi-found');
+  assert.equal(resolveSceneId('ch5-pi-missing'), 'ch5-pi-missing');
+  assert.equal(resolveSceneId('ch5-pi-limits'), 'ch5-pi-limits');
+  assert.equal(resolveSceneId('ch3-inf-challenge'), 'ch3-wait-single-digit');
+  assert.equal(resolveSceneId('ch4-stream-search'), 'ch4-hidden-all-patterns');
   assert.equal(resolveSceneId('ch6-meaning-main'), 'ch6-hidden-number');
   assert.equal(resolveSceneId('ch6-meaning-familiar'), 'ch6-hidden-number');
   assert.equal(resolveSceneId('ch6-meaning-message'), 'ch6-hidden-meaning');
@@ -880,21 +894,77 @@ test('Phase 1 storyFlow computes progressive step visibility with and without pr
   assert.equal(unlockedContinue.currentStep, 'continue');
 });
 
-test('All registered scenes have component loaders and every cross-scene link resolves cleanly', () => {
-  for (const scene of defaultSceneRegistry.scenes) {
-    assert.ok(
-      getSceneComponentRegistration(scene.id),
-      `Missing scene component loader for ${scene.id}`
-    );
+test('Scene registry, loaders, active scene modules, chapter invariants, and cross-scene links are consistent', () => {
+  const registryIds = defaultSceneRegistry.scenes.map((s) => s.id);
+  const metadataIds = SCENE_METADATA_LIST.map((s) => s.id);
+  const loaderIds = getRegisteredLoaderSceneIds();
+
+  // 1-to-1 correspondence across CHAPTER_DEFINITIONS, SCENE_METADATA_LIST, and sceneComponents loaders
+  assert.equal(new Set(registryIds).size, registryIds.length, 'Duplicate scene IDs in registry');
+  assert.deepEqual(
+    [...registryIds].sort(),
+    [...metadataIds].sort(),
+    'Registry scenes and SCENE_METADATA_LIST must match 1-to-1'
+  );
+  assert.deepEqual(
+    [...registryIds].sort(),
+    [...loaderIds].sort(),
+    'Registry scenes and sceneComponents loaders must match 1-to-1'
+  );
+
+  // Every chapter's sceneIds must have sequential orderInChapter, valid chapterId, and zero cross-chapter duplicates
+  const seenInChapters = new Set<string>();
+  const sortedChapters = [...defaultSceneRegistry.chapters].sort(
+    (a, b) => a.stepNumber - b.stepNumber
+  );
+  for (let i = 0; i < sortedChapters.length; i += 1) {
+    const ch = sortedChapters[i];
+    assert.equal(ch.stepNumber, i + 1, `Chapter ${ch.id} stepNumber must be sequential`);
+    assert.ok(ch.sceneIds.length > 0, `Chapter ${ch.id} must have at least one scene`);
+    ch.sceneIds.forEach((sId, idx) => {
+      assert.equal(seenInChapters.has(sId), false, `Scene ${sId} appears in multiple chapters`);
+      seenInChapters.add(sId);
+      const sc = defaultSceneRegistry.getSceneById(sId);
+      assert.ok(sc, `Missing metadata for ${sId}`);
+      assert.equal(sc.chapterId, ch.id);
+      assert.equal(sc.orderInChapter, idx + 1, `Scene ${sId} orderInChapter mismatch`);
+    });
   }
 
+  // Forward/backward traversal covers every scene in exact order
+  for (let i = 0; i < defaultSceneRegistry.scenes.length; i += 1) {
+    const sc = defaultSceneRegistry.scenes[i];
+    assert.ok(getSceneComponentRegistration(sc.id), `Missing scene component loader for ${sc.id}`);
+    const next = defaultSceneRegistry.getNextScene(sc.id);
+    const prev = defaultSceneRegistry.getPrevScene(sc.id);
+    assert.equal(next?.id, defaultSceneRegistry.scenes[i + 1]?.id);
+    assert.equal(prev?.id, defaultSceneRegistry.scenes[i - 1]?.id);
+  }
+
+  // Validate every loader module path in sceneComponents.ts exists on disk and no active *Scene.tsx is orphaned
+  const experienceDir = path.resolve(process.cwd(), 'src/experience');
+  const sceneComponentsSrc = fs.readFileSync(path.join(experienceDir, 'sceneComponents.ts'), 'utf8');
+  const loadedModuleFiles = new Set<string>();
+  for (const match of sceneComponentsSrc.matchAll(
+    /['"]([a-z0-9-]+)['"]\s*:\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\)/g
+  )) {
+    const [, sceneId, relImport] = match;
+    assert.ok(defaultSceneRegistry.isValidSceneId(sceneId), `Loader registered unknown scene ${sceneId}`);
+    const resolvedTsx = path.resolve(experienceDir, `${relImport}.tsx`);
+    assert.ok(fs.existsSync(resolvedTsx), `Missing scene module file for ${sceneId}: ${resolvedTsx}`);
+    loadedModuleFiles.add(resolvedTsx);
+  }
+  assert.equal(loadedModuleFiles.size, registryIds.length, 'Every registered scene must map to a unique module file');
+
   const scenesDir = path.resolve(process.cwd(), 'src/components/scenes');
-  const collectTsxFiles = (dir: string): string[] => {
+  const legacyDir = path.join(scenesDir, 'legacy');
+  const collectActiveTsxFiles = (dir: string): string[] => {
     const out: string[] = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const fullPath = path.join(dir, entry.name);
+      if (fullPath === legacyDir) continue;
       if (entry.isDirectory()) {
-        out.push(...collectTsxFiles(fullPath));
+        out.push(...collectActiveTsxFiles(fullPath));
       } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
         out.push(fullPath);
       }
@@ -902,10 +972,22 @@ test('All registered scenes have component loaders and every cross-scene link re
     return out;
   };
 
-  const sceneFiles = collectTsxFiles(scenesDir);
-  assert.ok(sceneFiles.length >= defaultSceneRegistry.scenes.length);
+  const activeTsxFiles = collectActiveTsxFiles(scenesDir);
+  const activeSceneFiles = activeTsxFiles.filter((f) => path.basename(f).endsWith('Scene.tsx'));
+  for (const sceneFile of activeSceneFiles) {
+    assert.ok(
+      loadedModuleFiles.has(sceneFile),
+      `Orphaned active scene component not registered in sceneComponents.ts: ${sceneFile}`
+    );
+  }
 
-  for (const filePath of sceneFiles) {
+  // Validate every goToScene(...) and sceneId reference across active scene files, App.tsx, and finalLab.ts
+  const filesToAudit = [
+    ...activeTsxFiles,
+    path.resolve(process.cwd(), 'src/App.tsx'),
+    path.resolve(process.cwd(), 'src/lib/finalLab.ts'),
+  ];
+  for (const filePath of filesToAudit) {
     const source = fs.readFileSync(filePath, 'utf8');
     for (const match of source.matchAll(/goToScene\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const targetId = match[1];
@@ -922,4 +1004,46 @@ test('All registered scenes have component loaders and every cross-scene link re
       );
     }
   }
+});
+
+test('Regression: Chapter 5 scan flow navigation, URL hydration, state isolation, and chapter completion', () => {
+  const storage = createMemoryStorage();
+  const hydrated = hydrateInitialExperienceState(
+    '?seed=PI2026&step=6&scene=ch5-pi-scan&scope=25000',
+    storage
+  );
+  let state = hydrated.state;
+  assert.equal(state.navigation.currentChapterId, 'ch5-pi');
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-scan');
+  assert.equal(state.experiment.piSearchScope, 25_000);
+
+  // Branch: choose -> scan -> found -> missing -> limits -> all-numbers
+  state = transitionToScene(state, 'ch5-pi-choose', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-choose');
+  state = setIsolatedSceneState(state, 'ch5-pi-choose', { draft: '800102' }, defaultSceneRegistry);
+
+  state = transitionToScene(state, 'ch5-pi-scan', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-scan');
+  state = setIsolatedSceneState(state, 'ch5-pi-scan', { completedForKey: '800102@25000' }, defaultSceneRegistry);
+
+  state = transitionToScene(state, 'ch5-pi-found', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-found');
+  state = transitionToScene(state, 'ch5-pi-missing', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-missing');
+  state = transitionToScene(state, 'ch5-pi-limits', defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-limits');
+  state = transitionToNextScene(state, defaultSceneRegistry);
+  assert.equal(state.navigation.currentSceneId, 'ch5-pi-all-numbers');
+
+  // Resetting ch5-pi-scan must not wipe ch5-pi-choose state
+  state = restartScene(state, 'ch5-pi-scan', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch5-pi-scan'], undefined);
+  assert.deepEqual(state.sceneStates['ch5-pi-choose'], { draft: '800102' });
+
+  // Completing every scene in ch5-pi marks ch5-pi completed
+  const ch5Scenes = defaultSceneRegistry.getScenesForChapter('ch5-pi');
+  for (const sc of ch5Scenes) {
+    state = markSceneCompleted(state, sc.id, defaultSceneRegistry);
+  }
+  assert.equal(state.progress.completedChapterIds.includes('ch5-pi'), true);
 });

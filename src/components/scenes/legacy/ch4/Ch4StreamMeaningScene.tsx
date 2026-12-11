@@ -1,19 +1,19 @@
 import React, { useMemo } from 'react';
 import { Check, Plus } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { generateDeterministicDigitStreamPrefix } from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { generateDeterministicDigitStreamPrefix } from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   NarrativeText,
   OptionalDeepDive,
   SceneTitle,
   ScientificBoundaryNote,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   DiscoveryHighlight,
   SceneContinue,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 type MeaningMode = 'finite-long' | 'growing' | 'infinite';
 

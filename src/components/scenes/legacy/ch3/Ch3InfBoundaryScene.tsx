@@ -1,25 +1,25 @@
 import React, { useMemo } from 'react';
 import { ArrowUpLeft, Check, ShieldAlert } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
+import type { SceneComponentProps } from '../../../../experience/types';
 import {
   computeIndependentTrialMetrics,
   formatStrictNonZeroMissFa,
   formatStrictSubCertainHitFa,
   getInfinityEventPreset,
-} from '../../../lib/infinityLab';
-import { formatFaNumber } from '../../../lib/persianFormat';
+} from '../../../../lib/infinityLab';
+import { formatFaNumber } from '../../../../lib/persianFormat';
 import {
   NarrativeText,
   ScenePrompt,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   ChoiceGroup,
   DiscoveryHighlight,
   SceneContinue,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 type BoundaryGuess = 'hits-100' | 'never-100' | 'unsure';
 

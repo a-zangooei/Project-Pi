@@ -1,17 +1,17 @@
 import React from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
-import type { SceneComponentProps } from '../../../experience/types';
-import { DEFAULT_STREAM_TARGET_PATTERN } from '../../../lib/infinityLab';
+import type { SceneComponentProps } from '../../../../experience/types';
+import { DEFAULT_STREAM_TARGET_PATTERN } from '../../../../lib/infinityLab';
 import {
   NarrativeText,
   ScenePrompt,
   SceneTitle,
-} from '../../stage/NarrativeBlock';
-import { ProgressiveReveal } from '../../stage/ProgressiveReveal';
+} from '../../../stage/NarrativeBlock';
+import { ProgressiveReveal } from '../../../stage/ProgressiveReveal';
 import {
   ChoiceGroup,
   type ChoiceOption,
-} from '../../stage/InteractionPrimitives';
+} from '../../../stage/InteractionPrimitives';
 
 type FiniteAnswer = 'guaranteed' | 'possible-not-guaranteed';
 type InfiniteAnswer = 'almost-sure' | 'no-exception-imaginable';
