@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { PI_DECIMAL_DIGITS } from '../data/piDigits';
 import {
@@ -20,6 +22,7 @@ import {
   createSceneRegistry,
   defaultSceneRegistry,
 } from './registry';
+import { getSceneComponentRegistration } from './sceneComponents';
 import {
   createInitialEngineState,
   markSceneCompleted,
@@ -116,7 +119,7 @@ function createMultiSceneFixtureRegistry() {
 
 test('Scene registration, lookup, and validation errors', () => {
   assert.equal(defaultSceneRegistry.chapters.length, 7);
-  assert.equal(defaultSceneRegistry.scenes.length, 30);
+  assert.equal(defaultSceneRegistry.scenes.length, 28);
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch1-coin').map((s) => s.id).join(','),
     'ch1-endless-sequence,ch1-compare-patterns,ch1-discover-difference,ch1-chapter-wrap'
@@ -127,11 +130,11 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch3-infinity').map((s) => s.id).join(','),
-    'ch3-inf-challenge,ch3-inf-opportunities,ch3-inf-result,ch3-inf-boundary,ch3-inf-doorway'
+    'ch3-wait-single-digit,ch3-wait-multi-digit,ch3-wait-rare-ladder,ch3-wait-finite-limits'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch4-infinite-random').map((s) => s.id).join(','),
-    'ch4-stream-intro,ch4-stream-search,ch4-stream-rare,ch4-stream-meaning,ch4-stream-discovery'
+    'ch4-hidden-message,ch4-hidden-all-patterns,ch4-hidden-infinite-secret,ch4-hidden-prob-one'
   );
   assert.equal(
     defaultSceneRegistry.getScenesForChapter('ch5-pi').map((s) => s.id).join(','),
@@ -151,11 +154,11 @@ test('Scene registration, lookup, and validation errors', () => {
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(4)?.id,
-    'ch3-inf-challenge'
+    'ch3-wait-single-digit'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(5)?.id,
-    'ch4-stream-intro'
+    'ch4-hidden-message'
   );
   assert.equal(
     defaultSceneRegistry.getFirstSceneOfStep(6)?.id,
@@ -165,8 +168,8 @@ test('Scene registration, lookup, and validation errors', () => {
     defaultSceneRegistry.getFirstSceneOfStep(7)?.id,
     'ch6-meaning-familiar'
   );
-  assert.equal(defaultSceneRegistry.isValidSceneId('ch3-inf-boundary'), true);
-  assert.equal(defaultSceneRegistry.isValidSceneId('ch4-stream-meaning'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch3-wait-rare-ladder'), true);
+  assert.equal(defaultSceneRegistry.isValidSceneId('ch4-hidden-prob-one'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch5-pi-choose'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('ch6-meaning-finale'), true);
   assert.equal(defaultSceneRegistry.isValidSceneId('does-not-exist'), false);
@@ -364,13 +367,13 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   });
   const migrated = loadPersistedProgress(legacyStorage);
   assert.ok(migrated);
-  assert.equal(migrated.lastVisitedSceneId, 'ch3-inf-challenge');
+  assert.equal(migrated.lastVisitedSceneId, 'ch3-wait-single-digit');
   assert.deepEqual(migrated.completedChapterIds, ['ch0-opening', 'ch1-coin']);
 
-  // Legacy single-scene v3 IDs for Chapters 3 & 4 map cleanly to new entry scenes
+  // Legacy single-scene & previous Phase 1/2 v3 IDs for Chapters 3 & 4 map cleanly to Phase 3 scenes
   const legacyCh34Storage = createMemoryStorage({
     pi_lab_progress_v3: JSON.stringify({
-      completedSceneIds: ['ch3-infinity-main'],
+      completedSceneIds: ['ch3-infinity-main', 'ch3-inf-boundary'],
       completedChapterIds: ['ch3-infinity'],
       lastVisitedSceneId: 'ch4-infinite-random-main',
       lastUpdatedAt: 777,
@@ -378,8 +381,11 @@ test('Progress persistence, legacy migration, and URL hydration precedence', () 
   });
   const migratedCh34 = loadPersistedProgress(legacyCh34Storage);
   assert.ok(migratedCh34);
-  assert.equal(migratedCh34.lastVisitedSceneId, 'ch4-stream-intro');
-  assert.deepEqual(migratedCh34.completedSceneIds, ['ch3-inf-challenge']);
+  assert.equal(migratedCh34.lastVisitedSceneId, 'ch4-hidden-message');
+  assert.deepEqual(migratedCh34.completedSceneIds, [
+    'ch3-wait-single-digit',
+    'ch3-wait-finite-limits',
+  ]);
 
   // Legacy single-scene v3 IDs for Chapters 5 & 6 map cleanly to new entry scenes
   const legacyCh56Storage = createMemoryStorage({
@@ -474,7 +480,7 @@ test('Phase 2: Chapters 1 (4 scenes) and 2 (5 scenes) flow, completion, state is
     'ch2-longer-sequence',
     'ch2-always-appear',
     'ch2-chapter-wrap',
-    'ch3-inf-challenge',
+    'ch3-wait-single-digit',
   ];
 
   for (const expectedId of expectedSequence) {
@@ -517,23 +523,21 @@ test('Phase 2: Chapters 1 (4 scenes) and 2 (5 scenes) flow, completion, state is
   assert.equal(state.progress.completedChapterIds.includes('ch1-coin'), true);
 });
 
-test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completion, and isolated reset', () => {
+test('Chapters 3 and 4: full 4+4 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
     { initialSceneId: 'ch2-chapter-wrap' },
     defaultSceneRegistry
   );
 
   const forwardPath = [
-    'ch3-inf-challenge',
-    'ch3-inf-opportunities',
-    'ch3-inf-result',
-    'ch3-inf-boundary',
-    'ch3-inf-doorway',
-    'ch4-stream-intro',
-    'ch4-stream-search',
-    'ch4-stream-rare',
-    'ch4-stream-meaning',
-    'ch4-stream-discovery',
+    'ch3-wait-single-digit',
+    'ch3-wait-multi-digit',
+    'ch3-wait-rare-ladder',
+    'ch3-wait-finite-limits',
+    'ch4-hidden-message',
+    'ch4-hidden-all-patterns',
+    'ch4-hidden-infinite-secret',
+    'ch4-hidden-prob-one',
     'ch5-pi-choose',
   ];
 
@@ -548,49 +552,47 @@ test('Chapters 3 and 4: full 5+5 scene progression, backward traversal, completi
     assert.equal(state.navigation.currentSceneId, id);
   }
 
-  // Partial vs full completion for ch3-infinity
+  // Partial vs full completion for ch3-infinity (4 scenes)
   const ch3Ids = [
-    'ch3-inf-challenge',
-    'ch3-inf-opportunities',
-    'ch3-inf-result',
-    'ch3-inf-boundary',
-    'ch3-inf-doorway',
+    'ch3-wait-single-digit',
+    'ch3-wait-multi-digit',
+    'ch3-wait-rare-ladder',
+    'ch3-wait-finite-limits',
   ];
-  for (const id of ch3Ids.slice(0, 4)) {
+  for (const id of ch3Ids.slice(0, 3)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch3-infinity'), false);
   }
-  state = markSceneCompleted(state, ch3Ids[4], defaultSceneRegistry);
+  state = markSceneCompleted(state, ch3Ids[3], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch3-infinity'), true);
 
-  // Partial vs full completion for ch4-infinite-random
+  // Partial vs full completion for ch4-infinite-random (4 scenes)
   const ch4Ids = [
-    'ch4-stream-intro',
-    'ch4-stream-search',
-    'ch4-stream-rare',
-    'ch4-stream-meaning',
-    'ch4-stream-discovery',
+    'ch4-hidden-message',
+    'ch4-hidden-all-patterns',
+    'ch4-hidden-infinite-secret',
+    'ch4-hidden-prob-one',
   ];
-  for (const id of ch4Ids.slice(0, 4)) {
+  for (const id of ch4Ids.slice(0, 3)) {
     state = markSceneCompleted(state, id, defaultSceneRegistry);
     assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), false);
   }
-  state = markSceneCompleted(state, ch4Ids[4], defaultSceneRegistry);
+  state = markSceneCompleted(state, ch4Ids[3], defaultSceneRegistry);
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 
   // Restarting a Chapter 4 scene clears only its state and preserves chapter completions
-  state = setIsolatedSceneState(state, 'ch3-inf-opportunities', { attemptCount: 41 }, defaultSceneRegistry);
-  state = setIsolatedSceneState(state, 'ch4-stream-search', { length: 1200 }, defaultSceneRegistry);
-  state = restartScene(state, 'ch4-stream-search', defaultSceneRegistry);
-  assert.equal(state.sceneStates['ch4-stream-search'], undefined);
-  assert.deepEqual(state.sceneStates['ch3-inf-opportunities'], { attemptCount: 41 });
+  state = setIsolatedSceneState(state, 'ch3-wait-multi-digit', { runNumber: 3 }, defaultSceneRegistry);
+  state = setIsolatedSceneState(state, 'ch4-hidden-all-patterns', { length: 1200 }, defaultSceneRegistry);
+  state = restartScene(state, 'ch4-hidden-all-patterns', defaultSceneRegistry);
+  assert.equal(state.sceneStates['ch4-hidden-all-patterns'], undefined);
+  assert.deepEqual(state.sceneStates['ch3-wait-multi-digit'], { runNumber: 3 });
   assert.equal(state.progress.completedChapterIds.includes('ch3-infinity'), true);
   assert.equal(state.progress.completedChapterIds.includes('ch4-infinite-random'), true);
 });
 
 test('Chapters 5 and 6: full 5+5 scene progression, backward traversal, completion, and isolated reset', () => {
   let state = createInitialEngineState(
-    { initialSceneId: 'ch4-stream-discovery' },
+    { initialSceneId: 'ch4-hidden-prob-one' },
     defaultSceneRegistry
   );
   assert.equal(state.experiment.piSearchScope, 100_000);
@@ -618,7 +620,7 @@ test('Chapters 5 and 6: full 5+5 scene progression, backward traversal, completi
   assert.equal(pastEnd.navigation.currentSceneId, 'ch6-meaning-finale');
 
   // Backward traversal back across Ch6 -> Ch5 -> Ch4 boundary
-  for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch4-stream-discovery']) {
+  for (const id of [...forwardPath.slice(0, -1).reverse(), 'ch4-hidden-prob-one']) {
     state = transitionToPrevScene(state, defaultSceneRegistry);
     assert.equal(state.navigation.currentSceneId, id);
   }
@@ -845,4 +847,46 @@ test('Phase 1 storyFlow computes progressive step visibility with and without pr
   assert.equal(unlockedContinue.currentStep, 'continue');
 });
 
+test('All registered scenes have component loaders and every cross-scene link resolves cleanly', () => {
+  for (const scene of defaultSceneRegistry.scenes) {
+    assert.ok(
+      getSceneComponentRegistration(scene.id),
+      `Missing scene component loader for ${scene.id}`
+    );
+  }
 
+  const scenesDir = path.resolve(process.cwd(), 'src/components/scenes');
+  const collectTsxFiles = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...collectTsxFiles(fullPath));
+      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        out.push(fullPath);
+      }
+    }
+    return out;
+  };
+
+  const sceneFiles = collectTsxFiles(scenesDir);
+  assert.ok(sceneFiles.length >= defaultSceneRegistry.scenes.length);
+
+  for (const filePath of sceneFiles) {
+    const source = fs.readFileSync(filePath, 'utf8');
+    for (const match of source.matchAll(/goToScene\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      const targetId = match[1];
+      assert.ok(
+        defaultSceneRegistry.isValidSceneId(targetId),
+        `Invalid goToScene target "${targetId}" in ${filePath}`
+      );
+    }
+    for (const match of source.matchAll(/sceneId:\s*['"]([^'"]+)['"]/g)) {
+      const targetId = match[1];
+      assert.ok(
+        defaultSceneRegistry.isValidSceneId(targetId),
+        `Invalid sceneId reference "${targetId}" in ${filePath}`
+      );
+    }
+  }
+});

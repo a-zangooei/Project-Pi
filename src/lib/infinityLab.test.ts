@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  comparePatternsOnStream,
+  computeDisjointDecimalMissMetrics,
   computeIndependentTrialMetrics,
+  formatStreamNameWithRun,
   formatStrictNonZeroMissFa,
   formatStrictSubCertainHitFa,
   generateDeterministicDigitStreamPrefix,
@@ -10,6 +13,7 @@ import {
   getInfinityEventPreset,
   getStreamWindowSlice,
   inspectStreamForPattern,
+  MAX_DECIMAL_WAIT_SCAN_LENGTH,
   sanitizeStreamPattern,
 } from './infinityLab';
 
@@ -166,4 +170,40 @@ test('getStreamWindowSlice, sanitizeStreamPattern, and preset lookup work cleanl
   assert.equal(sanitizeStreamPattern('۲۰۲۶-abc-999'), '202699');
   assert.equal(sanitizeStreamPattern('٧٧٧'), '777');
   assert.equal(getInfinityEventPreset('unknown-id').id, 'one-in-32');
+});
+
+test('comparePatternsOnStream, formatStreamNameWithRun, and computeDisjointDecimalMissMetrics are accurate', () => {
+  assert.equal(MAX_DECIMAL_WAIT_SCAN_LENGTH, 250_000);
+  assert.equal(formatStreamNameWithRun('ch3-base', 1), 'ch3-base');
+  assert.equal(formatStreamNameWithRun('ch3-base', 3), 'ch3-base:run=3');
+
+  const run1 = generateDeterministicDigitStreamPrefix({
+    seed: 'PI2026',
+    streamName: formatStreamNameWithRun('ch3-wait-test', 1),
+    length: 5000,
+  });
+  const run2 = generateDeterministicDigitStreamPrefix({
+    seed: 'PI2026',
+    streamName: formatStreamNameWithRun('ch3-wait-test', 2),
+    length: 5000,
+  });
+  assert.notEqual(run1.slice(0, 40), run2.slice(0, 40));
+
+  const ladder = comparePatternsOnStream(run1, ['۷', '72', '725', '7251', '72519', '72']);
+  assert.equal(ladder.length, 5);
+  assert.equal(ladder[0].pattern, '7');
+  assert.equal(ladder[0].patternLength, 1);
+  assert.equal(ladder[0].examinedDigits, 5000);
+  assert.equal(ladder[0].candidatePositions, 5000);
+  assert.equal(ladder[4].pattern, '72519');
+  assert.equal(ladder[4].patternLength, 5);
+  assert.equal(ladder[4].examinedDigits, 5000);
+  assert.equal(ladder[4].candidatePositions, 5000 - 5 + 1);
+  assert.equal(ladder[4].perPositionChanceDenom, 100_000);
+
+  const missSummary = computeDisjointDecimalMissMetrics(5, 250_000);
+  assert.equal(missSummary.independentBlocks, 50_000);
+  assert.equal(missSummary.perPositionDenom, 100_000);
+  assert.equal(missSummary.metrics.underflowedToZero, false);
+  assert.ok(missSummary.metrics.probFailAll > 0 && missSummary.metrics.probFailAll < 1);
 });

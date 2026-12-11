@@ -34,6 +34,12 @@ export const ALLOWED_STREAM_PRESETS = [
   '007',
   '2026',
   '00000',
+  '725',
+  '72519',
+  '12345',
+  '111',
+  '987',
+  '0000',
 ] as const;
 
 export type ShareableInfinityEventId = (typeof ALLOWED_INFINITY_EVENTS)[number];

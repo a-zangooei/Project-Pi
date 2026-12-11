@@ -505,3 +505,92 @@ export function sanitizeStreamPattern(raw: string, maxLength = 6): string {
     .replace(/[^0-9]/g, '');
   return normalized.slice(0, maxLength);
 }
+
+export const MAX_DECIMAL_WAIT_SCAN_LENGTH = 250_000;
+
+/**
+ * Formats a deterministic stream identifier scoped by runNumber so users can
+ * repeat finite trials cleanly from a fresh stream while preserving seed determinism.
+ */
+export function formatStreamNameWithRun(baseStreamName: string, runNumber = 1): string {
+  const safeRun = Number.isFinite(runNumber) ? Math.max(1, Math.floor(runNumber)) : 1;
+  return safeRun === 1 ? baseStreamName : `${baseStreamName}:run=${safeRun}`;
+}
+
+export interface PatternWaitComparisonRow {
+  readonly pattern: string;
+  readonly patternLength: number;
+  readonly examinedDigits: number;
+  readonly candidatePositions: number;
+  readonly found: boolean;
+  readonly firstMatchIndex: number;
+  readonly firstPosition1Based: number | null;
+  readonly totalMatches: number;
+  readonly perPositionChanceDenom: number;
+}
+
+/**
+ * Scans a single deterministic digit stream against a list of target patterns.
+ * Preserves strict separation between examinedDigits (n) and candidatePositions (n - k + 1).
+ */
+export function comparePatternsOnStream(
+  digits: string,
+  patterns: readonly string[]
+): PatternWaitComparisonRow[] {
+  const seen = new Set<string>();
+  const rows: PatternWaitComparisonRow[] = [];
+
+  for (const raw of patterns) {
+    const clean = sanitizeStreamPattern(raw, 6);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+
+    const inspection = inspectStreamForPattern(digits, clean);
+    rows.push({
+      pattern: clean,
+      patternLength: clean.length,
+      examinedDigits: inspection.examinedDigits,
+      candidatePositions: inspection.candidatePositions,
+      found: inspection.totalMatches > 0,
+      firstMatchIndex: inspection.firstMatchIndex,
+      firstPosition1Based: inspection.firstPosition1Based,
+      totalMatches: inspection.totalMatches,
+      perPositionChanceDenom: Math.pow(10, clean.length),
+    });
+  }
+
+  return rows;
+}
+
+export interface DisjointDecimalMissSummary {
+  readonly patternLength: number;
+  readonly examinedDigits: number;
+  readonly independentBlocks: number;
+  readonly perPositionDenom: number;
+  readonly metrics: IndependentTrialMetrics;
+}
+
+/**
+ * Computes exact miss bounds over non-overlapping independent k-digit blocks
+ * in a finite uniform decimal (0-9) sequence. Never treats overlapping sliding
+ * windows as independent.
+ */
+export function computeDisjointDecimalMissMetrics(
+  patternLength: number,
+  examinedDigits: number
+): DisjointDecimalMissSummary {
+  const safeK = Math.max(1, Math.min(8, Math.floor(patternLength)));
+  const safeN = Math.max(0, Math.floor(examinedDigits));
+  const independentBlocks = Math.floor(safeN / safeK);
+  const perPositionDenom = Math.pow(10, safeK);
+  const metrics = computeIndependentTrialMetrics(1 / perPositionDenom, independentBlocks);
+
+  return {
+    patternLength: safeK,
+    examinedDigits: safeN,
+    independentBlocks,
+    perPositionDenom,
+    metrics,
+  };
+}
+

@@ -194,7 +194,7 @@ const Ch2ChapterWrapScene: React.FC<SceneComponentProps<Ch2WrapState>> = ({
         markCompleted();
         goNext();
       }}
-      continueLabel={sceneMeta.continueLabel ?? 'ادامه به فصل ۳: معنای بی‌نهایت'}
+      continueLabel={sceneMeta.continueLabel ?? 'فصل ۳: چقدر باید منتظر بمانیم؟'}
       reducedMotion={reducedMotion}
       testId="scene-ch2-chapter-wrap"
     />

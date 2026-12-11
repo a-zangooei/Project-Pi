@@ -84,8 +84,8 @@ const JOURNEY_RECAP_LINKS: readonly {
 }[] = [
   { stepFa: '۲', label: 'آیا بی‌نهایت یعنی همه‌چیز؟', sceneId: 'ch1-endless-sequence' },
   { stepFa: '۳', label: 'چه چیزی الگو می‌سازد؟', sceneId: 'ch2-dice-rolls' },
-  { stepFa: '۴', label: 'مرز بی‌نهایت', sceneId: 'ch3-inf-challenge' },
-  { stepFa: '۵', label: 'دنباله تصادفی', sceneId: 'ch4-stream-intro' },
+  { stepFa: '۴', label: 'چقدر باید صبر کنیم؟', sceneId: 'ch3-wait-single-digit' },
+  { stepFa: '۵', label: 'در دنباله تصادفی چیست؟', sceneId: 'ch4-hidden-message' },
   { stepFa: '۶', label: 'بررسی عدد π', sceneId: 'ch5-pi-choose' },
   { stepFa: '۷', label: 'الگو و معنا', sceneId: 'ch6-meaning-familiar' },
 ];

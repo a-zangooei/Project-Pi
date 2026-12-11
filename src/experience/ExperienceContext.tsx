@@ -128,7 +128,7 @@ function buildPrivacySafeUrlPayload(
     simulations: engineState.experiment.probConfig.simulations,
     runNumber: engineState.experiment.probConfig.runNumber,
     infinityEventId:
-      eventPreset && (chapterId === 'ch3-infinity' || eventPreset !== 'one-in-32')
+      eventPreset && eventPreset !== 'one-in-32'
         ? eventPreset
         : undefined,
     piSearchScope:
